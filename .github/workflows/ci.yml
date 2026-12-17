@@ -65,29 +65,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
         working-directory: apps/api
 
       - name: Typecheck
-        run: bun run typecheck
+        run: npm run typecheck
         working-directory: apps/api
 
       - name: Lint
-        run: bun run lint
+        run: npm run lint
         working-directory: apps/api
 
       - name: Architecture check
-        run: bun run lint:arch
+        run: npm run lint:arch
+        working-directory: apps/api
+
+      - name: Build
+        run: npm run build
         working-directory: apps/api
 
       - name: Unit tests
-        run: bun run test:unit
+        run: npm run test:unit
         working-directory: apps/api
 
       - name: Integration tests
-        run: bun run test:integration
+        run: npm run test:integration
         working-directory: apps/api

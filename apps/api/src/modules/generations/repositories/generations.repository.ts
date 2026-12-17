@@ -1,26 +1,33 @@
+import { Inject, Injectable } from "@nestjs/common";
 import { and, count, desc, eq, gte, min, ne } from "drizzle-orm";
-import { db } from "../../../infrastructure/database/db";
+import { DATABASE, type Database } from "../../../database/database.service";
 import { generations, type GenerationInsert, type GenerationRow } from "../generations.entity";
 
 type GenerationUpdate = Partial<
-  Pick<GenerationInsert, "status" | "strategy" | "resultUrl" | "resultStorageKey" | "costUsd" | "errorMessage" | "completedAt">
+  Pick<
+    GenerationInsert,
+    "status" | "strategy" | "resultUrl" | "resultStorageKey" | "costUsd" | "errorMessage" | "completedAt"
+  >
 >;
 
+@Injectable()
 export class GenerationsRepository {
-  static async insert(row: GenerationInsert): Promise<GenerationRow> {
-    const [created] = await db.insert(generations).values(row).returning();
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async insert(row: GenerationInsert): Promise<GenerationRow> {
+    const [created] = await this.db.insert(generations).values(row).returning();
     if (!created) throw new Error("Failed to create generation");
     return created;
   }
 
-  static async update(id: string, changes: GenerationUpdate): Promise<GenerationRow> {
-    const [row] = await db.update(generations).set(changes).where(eq(generations.id, id)).returning();
+  async update(id: string, changes: GenerationUpdate): Promise<GenerationRow> {
+    const [row] = await this.db.update(generations).set(changes).where(eq(generations.id, id)).returning();
     if (!row) throw new Error(`Generation ${id} disappeared while updating`);
     return row;
   }
 
-  static async findCompletedByCacheKey(userId: string, cacheKey: string): Promise<GenerationRow | null> {
-    const [row] = await db
+  async findCompletedByCacheKey(userId: string, cacheKey: string): Promise<GenerationRow | null> {
+    const [row] = await this.db
       .select()
       .from(generations)
       .where(
@@ -37,8 +44,8 @@ export class GenerationsRepository {
   }
 
   // Failed attempts don't use up the quota; completed ones and cache hits do.
-  static async usageSince(userId: string, since: Date): Promise<{ used: number; oldest: Date | null }> {
-    const [row] = await db
+  async usageSince(userId: string, since: Date): Promise<{ used: number; oldest: Date | null }> {
+    const [row] = await this.db
       .select({ used: count(), oldest: min(generations.createdAt) })
       .from(generations)
       .where(
@@ -48,8 +55,8 @@ export class GenerationsRepository {
     return { used: row?.used ?? 0, oldest: row?.oldest ?? null };
   }
 
-  static async resultKeysForImage(imageId: string): Promise<string[]> {
-    const rows = await db
+  async resultKeysForImage(imageId: string): Promise<string[]> {
+    const rows = await this.db
       .selectDistinct({ key: generations.resultStorageKey })
       .from(generations)
       .where(eq(generations.imageId, imageId));
@@ -57,8 +64,8 @@ export class GenerationsRepository {
     return rows.flatMap((row) => (row.key ? [row.key] : []));
   }
 
-  static async resultKeysForUser(userId: string): Promise<string[]> {
-    const rows = await db
+  async resultKeysForUser(userId: string): Promise<string[]> {
+    const rows = await this.db
       .selectDistinct({ key: generations.resultStorageKey })
       .from(generations)
       .where(eq(generations.userId, userId));
@@ -66,8 +73,11 @@ export class GenerationsRepository {
     return rows.flatMap((row) => (row.key ? [row.key] : []));
   }
 
-  static async countByResultKey(key: string): Promise<number> {
-    const [row] = await db.select({ total: count() }).from(generations).where(eq(generations.resultStorageKey, key));
+  async countByResultKey(key: string): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(generations)
+      .where(eq(generations.resultStorageKey, key));
     return row?.total ?? 0;
   }
 }

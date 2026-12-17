@@ -1,19 +1,32 @@
-import type { Request, Response } from "express";
+import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import type { Request } from "express";
+import { AuthGuard } from "../../commons/guards/auth.guard";
 import { getAuth, getClientInfo } from "../../commons/http/request-context";
+import { ZodValidationPipe } from "../../commons/pipes/zod-validation.pipe";
 import { IdParamsSchema } from "../../commons/validation/common.schemas";
-import { parseInput } from "../../commons/validation/parse-input";
-import { CreateGenerationSchema } from "./dto/generations.dto";
+import { CreateGenerationSchema, type CreateGenerationInput } from "./dto/generations.dto";
 import { GenerationsService } from "./generations.service";
 import { toGenerationResponse } from "./helpers/generation-mapper.helper";
 
+@Controller("api/images")
+@UseGuards(AuthGuard)
 export class GenerationsController {
-  // POST /api/images/:id/generations
-  static async create(req: Request, res: Response): Promise<void> {
-    const { user } = getAuth(req);
-    const { id } = parseInput(IdParamsSchema, req.params);
-    const { templateId } = parseInput(CreateGenerationSchema, req.body);
+  constructor(private readonly generationsService: GenerationsService) {}
 
-    const { generation, cached } = await GenerationsService.create(user, id, templateId, getClientInfo(req));
-    res.status(201).json({ generation: toGenerationResponse(generation), cached });
+  @Post(":id/generations")
+  @HttpCode(201)
+  async create(
+    @Req() req: Request,
+    @Param(new ZodValidationPipe(IdParamsSchema)) params: { id: string },
+    @Body(new ZodValidationPipe(CreateGenerationSchema)) input: CreateGenerationInput,
+  ) {
+    const { user } = getAuth(req);
+    const { generation, cached } = await this.generationsService.create(
+      user,
+      params.id,
+      input.templateId,
+      getClientInfo(req),
+    );
+    return { generation: toGenerationResponse(generation), cached };
   }
 }

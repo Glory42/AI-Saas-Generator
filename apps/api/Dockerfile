@@ -1,13 +1,24 @@
 # syntax=docker/dockerfile:1
 
-FROM oven/bun:1 AS base
+FROM node:24-alpine AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
+COPY package.json package-lock.json ./
+RUN npm ci
 
-FROM base AS prod
-COPY . .
+FROM deps AS build
+COPY tsconfig.json tsconfig.build.json nest-cli.json drizzle.config.ts ./
+COPY src ./src
+COPY scripts ./scripts
+COPY drizzle ./drizzle
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24-alpine AS runtime
+WORKDIR /app
 ENV NODE_ENV=production
 EXPOSE 5000
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/package.json ./package.json
 # Migrations are idempotent, so every deploy applies whatever is pending before serving traffic.
-CMD ["sh", "-c", "bun run scripts/migrate.ts && exec bun run src/index.ts"]
+CMD ["sh", "-c", "node dist/database/migrate.js && exec node dist/main.js"]

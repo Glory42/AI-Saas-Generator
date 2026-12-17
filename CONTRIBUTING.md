@@ -10,7 +10,7 @@ changes. For architecture details, read [`CLAUDE.md`](CLAUDE.md); for domain ter
 bun run install:all
 docker compose up -d postgres
 cp apps/api/.env.example apps/api/.env   # set JWT_ACCESS_SECRET
-(cd apps/api && bun run db:migrate)
+(cd apps/api && npm --prefix apps/api run db:migrate)
 bun run dev
 ```
 

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { sql } from "drizzle-orm";
 import { db } from "./setup/database";
 

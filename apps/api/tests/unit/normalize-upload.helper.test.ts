@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import sharp from "sharp";
 import { AppError } from "../../src/commons/errors/app-error";
 import { normalizeUpload } from "../../src/modules/images/helpers/normalize-upload.helper";

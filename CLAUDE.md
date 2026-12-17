@@ -15,21 +15,23 @@ Admins get system stats, user management and an audit log. Domain terms are defi
 ### Root
 ```bash
 docker compose up -d postgres   # local stand-in for Supabase Postgres on :5433 (dev + test dbs)
-bun run install:all             # install root, api and web dependencies
+bun run install:all             # install root/web deps and api npm deps
 bun run dev                     # api (:5000) + web (:5173) together
 bun run typecheck | lint | test # run across both apps
 ```
 
-### Backend (run from `apps/api/`)
+### Backend (`apps/api/`, Node.js + npm)
 ```bash
-bun run dev              # watch mode (port 5000)
-bun run typecheck        # tsc --noEmit
-bun run lint             # ESLint (max 300 lines per file)
-bun run lint:arch        # layer boundary check (rules below)
-bun run test:unit        # pure unit tests, no DB
-bun run test:integration # HTTP tests against TEST_DATABASE_URL (local Postgres)
-bun run db:generate      # drizzle-kit generate after editing an *.entity.ts
-bun run db:migrate       # apply migrations to DATABASE_URL
+npm run dev              # Nest watch mode (port 5000)
+npm run build            # compile to dist/ (nest build)
+npm run start            # run compiled API (node dist/main.js)
+npm run typecheck        # tsc --noEmit
+npm run lint             # ESLint (max 300 lines per file)
+npm run lint:arch        # layer boundary check (rules below)
+npm run test:unit        # pure unit tests (Vitest), no DB
+npm run test:integration # HTTP tests against TEST_DATABASE_URL (local Postgres)
+npm run db:generate      # drizzle-kit generate after editing an *.entity.ts
+npm run db:migrate       # apply migrations to DATABASE_URL
 ```
 
 ### Frontend (run from `apps/web/`)
@@ -45,7 +47,8 @@ bun run routes:generate  # regenerate the TanStack Router tree after adding/rena
 ## Environment
 
 `apps/api/.env` (see `apps/api/.env.example`). Only `DATABASE_URL` and `JWT_ACCESS_SECRET` are
-required in development. In production `DATABASE_URL` is the Supabase project's pooled Postgres
+required in development. The Nest config layer validates env with Zod (`@nestjs/config`), and
+rate limits (`API_RATE_LIMIT`, `CREDENTIAL_RATE_LIMIT`) are configurable too. In production `DATABASE_URL` is the Supabase project's pooled Postgres
 connection string; locally it points at the Docker Postgres. **Never run tests against Supabase.**
 
 Without `GEMINI_API_KEY` the API uses the **local preview** strategy
@@ -58,75 +61,79 @@ disk under `apps/api/storage/` and serves them from `/api/files/*`. Production r
 
 ### Request flow
 ```
-Browser → Vite dev server (proxies /api) → Express 5 on Bun (port 5000)
+Browser → Vite dev server (proxies /api) → NestJS on Node.js (Express adapter, port 5000)
                                                  ↓
                  helmet · CORS allow-list · trusted-origin check · pino-http · rate limits
                                                  ↓
-                         requireAuth (JWT access cookie, transparent refresh)
+                    AuthGuard / OptionalAuthGuard / AdminGuard (JWT cookie, transparent refresh)
                                                  ↓
-                                   routes → controller → service → repository
+                              controller → service → repository (Nest DI)
                                                  ↓                      ↓
-                            infrastructure/ai · infrastructure/storage  Drizzle → Supabase Postgres
+                         modules/ai · modules/storage (global)   Drizzle → Supabase Postgres
 ```
 
 ### Backend layout (`apps/api/src`)
 ```
-index.ts                     # createApp() factory + startServer(); global error handler
-commons/                     # cross-cutting: errors, http helpers, middlewares, logger, validation
-infrastructure/
-  config/env.ts              # Zod-validated env, process exits on invalid config
-  database/                  # pg Pool + Drizzle client, entities.ts (schema barrel, FK order)
-                             # every table gets RLS enabled (see ADR 0005) — keep it that way
-  ai/                        # GenerationStrategy interface + gemini-image, hybrid, local-preview
-  storage/                   # StorageProvider interface + cloudinary and local-disk providers
-  routing/register-routes.ts # mounts every module router
-modules/<module>/            # auth, users, templates, images, generations, admin, audit
+main.ts                      # Nest bootstrap + graceful shutdown (Node.js)
+app.ts                       # Express middleware, global exception filter, 404/error fallbacks
+app.module.ts                # Root module: ConfigModule + database/storage/ai/feature modules
+commons/                     # errors, guards, filters, pipes, validation, logger, HTTP helpers
+config/env.ts                # Zod-validated env loaded through @nestjs/config
+database/                    # DatabaseModule (typed Drizzle DATABASE token), entities barrel, migrate runner
+modules/
+  <module>/
+    <module>.module.ts        # Nest module wiring providers/imports/exports
+    <module>.controller.ts    # @Controller + decorators; no repositories or DB imports
+    <module>.service.ts       # @Injectable business rules, throws AppError subclasses
+    dto/                      # Zod schemas for params/body/query
+    policies/                 # pure rule functions (password, quota, lockout) — unit tested
+    helpers/                  # pure mappers and utilities
+    repositories/             # @Injectable Drizzle queries, no business rules
+    services/                 # sub-services when the facade grows
+modules/ai/                   # AI strategy chain (gemini-image → hybrid → local-preview)
+modules/storage/             # StorageProvider (cloudinary / local disk) + files controller
 ```
 
-Every module under `src/modules/<module>/` follows this layout (omit what it doesn't need):
-```
-<module>.routes.ts      # express Router; every handler wrapped in asyncHandler()
-<module>.controller.ts  # static class: parse input with a DTO, call the service, shape the response
-<module>.service.ts     # static class: business rules, throws AppError subclasses
-<module>.entity.ts      # Drizzle pgTable definitions
-dto/                    # Zod schemas for params / body / query
-repositories/           # static classes, Drizzle queries only, no business rules
-services/               # sub-services when the facade grows
-policies/               # pure rule functions (password, quota, lockout) — unit tested
-helpers/                # pure utilities and row → response mappers
-types/  constants/
-```
+**Nest conventions:**
+- Use constructor dependency injection everywhere; no static service/repository classes.
+- Validate request input with `ZodValidationPipe` and DTO schemas; keep the existing `AppError` hierarchy for business errors and let `AppExceptionFilter` format responses.
+- Apply auth with `@UseGuards(AuthGuard)` (`OptionalAuthGuard` for public session lookup, `AdminGuard` after auth).
+- Global modules: `DatabaseModule`, `StorageModule`, `AiModule`, `AuditModule`. Use `@Inject(DATABASE)` / `@Inject(STORAGE)` for provider tokens.
+- Requests never touch repositories from controllers; services own business rules.
 
-**Layer rules (`bun run lint:arch`):**
-- Controllers must not import repositories or `infrastructure/database`.
+**Layer rules (`npm run lint:arch`):**
+- Controllers must not import repositories or the database directly.
 - Repositories must not import services, controllers or other modules' services.
 - Services must not import controllers.
 - DTOs, policies and helpers must not import services, repositories or controllers.
 
 **Errors:** services throw `AppError` subclasses from `commons/errors/app-error.ts`
-(`NotFoundError`, `QuotaExceededError`, …). The global handler in `index.ts` turns them into
-`{ error: { message, code, details } }`. Unknown errors are logged and returned as a bare 500.
-Validate input with `parseInput(schema, value)` from `commons/validation/parse-input.ts`, which
-throws a `ValidationError`.
+(`NotFoundError`, `QuotaExceededError`, …). `commons/errors/error-response.ts` and
+`AppExceptionFilter` turn them into `{ error: { message, code, details } }`. Unknown errors are
+logged and returned as a bare 500.
 
-**Auth:** `requireAuth` sets `req.user` (`{ id, email, username, role }`) and `req.session`
-(`{ id }`). `optionalAuth` does the same without failing. `requireAdmin` must run after
-`requireAuth`. Ownership checks live in services (`ImagesService.getOwned(userId, id)`), never in
+**Auth:** `AuthGuard` sets `req.user` (`{ id, email, username, role }`) and `req.session`
+(`{ id }`). `OptionalAuthGuard` does the same without failing. `AdminGuard` must run after
+`AuthGuard`. Ownership checks live in services (`ImagesService.getOwned(userId, id)`), never in
 middleware.
 
 **Audit log:** `AuditService.record(...)` is fire-and-forget; it must never fail the request.
 Action names are dotted: `auth.login`, `auth.login_failed`, `image.uploaded`, `image.generated`,
 `admin.user.role_changed`, …
 
-**AI pipeline:** `GenerationsService` builds a cache key (`helpers/cache-key.helper.ts`), checks the
-per-user cache, checks the daily quota (`policies/quota.policy.ts`), then runs the strategy chain
-from `infrastructure/ai`: `gemini-image` (tier picks the model) → `hybrid` (Gemini writes a prompt,
-an external renderer draws it) → error. With no API key the chain is just `local-preview`. Every
-strategy returns `{ buffer, mimeType, strategy, costUsd }`.
+**AI pipeline:** `GenerationsService` builds a cache key (`helpers/cache-key.helper.ts`), checks
+the per-user cache, checks the daily quota (`policies/quota.policy.ts`), then calls `AiService.run`
+which tries the strategy chain from `modules/ai`: `gemini-image` (tier picks the model) → `hybrid`
+(Gemini writes a prompt, an external renderer draws it) → error. With no API key the chain is just
+`local-preview`. Every strategy returns `{ buffer, mimeType, strategy, costUsd }`.
 
-**Storage:** always go through `storage` from `infrastructure/storage`. Keys are
-`uploads/<userId>/<uuid>.webp` and `generations/<userId>/<uuid>.<ext>`. Never put emails or other
-PII in keys.
+**Storage:** always go through the injected `STORAGE` provider (`StorageProvider`) built by
+`StorageModule`. Keys are `uploads/<userId>/<uuid>.webp` and
+`generations/<userId>/<uuid>.<ext>`. Never put emails or other PII in keys.
+
+**Runtime:** `apps/api` runs on Node.js 24+ with npm (`package-lock.json`). No Bun-specific APIs.
+`npm run db:migrate` loads `.env` for the CLI; the server loads it through `@nestjs/config`.
+Integration tests use Vitest and refuse to run against a non-local database.
 
 ### Frontend layout (`apps/web/src`)
 ```
@@ -162,7 +169,7 @@ No hardcoded hex colors in components.
 ## Conventions
 
 - Conventional Commits (`feat(api): …`, `fix(web): …`, `refactor(images): …`).
-- Bun only. No npm/yarn lockfiles.
+- API uses Node.js + npm (`apps/api/package-lock.json`); root/web tooling uses Bun. No yarn lockfiles.
 - No `any`, no `@ts-ignore`, no non-null `!` on external data. Parse it with Zod.
 - One comment line max per comment; explain *why*, not what.
 - Max 300 lines per backend file, 330 per frontend file (ESLint `max-lines`).
@@ -172,12 +179,12 @@ No hardcoded hex colors in components.
 
 ## Adding a backend module
 
-1. Create `src/modules/<module>/` with routes, controller, service, repositories, dto.
+1. Create `src/modules/<module>/` with module, controller, service, repositories, dto and register it in `app.module.ts`.
 2. If it has tables, add `<module>.entity.ts` and export it from
-   `src/infrastructure/database/entities.ts` in FK order, then `bun run db:generate`.
-3. Mount the router in `src/infrastructure/routing/register-routes.ts`.
+   `src/database/entities.ts` in FK order, then `npm --prefix apps/api run db:generate`.
+3. Import the Nest module in `apps/api/src/app.module.ts`.
 4. Document the endpoints in `docs/api.md`.
-5. `bun run lint:arch && bun run typecheck && bun test`.
+5. `npm --prefix apps/api run lint:arch && npm --prefix apps/api run typecheck && npm --prefix apps/api run test`.
 
 ## Adding a frontend feature
 

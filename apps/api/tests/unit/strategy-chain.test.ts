@@ -1,13 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import sharp from "sharp";
 import {
   GenerationChainError,
   type GenerationInput,
   type GenerationStrategy,
   type StrategyName,
-} from "../../src/infrastructure/ai/ai.types";
-import { LocalPreviewStrategy, lookForTemplate } from "../../src/infrastructure/ai/strategies/local-preview.strategy";
-import { runChain } from "../../src/infrastructure/ai/strategy-chain";
+} from "../../src/modules/ai/ai.types";
+import { LocalPreviewStrategy, lookForTemplate } from "../../src/modules/ai/strategies/local-preview.strategy";
+import { runChain } from "../../src/modules/ai/strategy-chain";
 
 const input = async (templateId = "ecommerce-clean"): Promise<GenerationInput> => ({
   image: await sharp({ create: { width: 32, height: 32, channels: 3, background: "white" } }).jpeg().toBuffer(),

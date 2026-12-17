@@ -1,43 +1,63 @@
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { AuthGuard } from "../../commons/guards/auth.guard";
 import { getAuth, getClientInfo } from "../../commons/http/request-context";
-import { parseInput } from "../../commons/validation/parse-input";
-import { clearAuthCookies } from "../auth/helpers/auth-cookies.helper";
-import { ChangePasswordSchema, DeleteAccountSchema, UpdateProfileSchema } from "./dto/users.dto";
+import { ZodValidationPipe } from "../../commons/pipes/zod-validation.pipe";
+import { AuthCookiesService } from "../auth/services/auth-cookies.service";
+import {
+  ChangePasswordSchema,
+  DeleteAccountSchema,
+  UpdateProfileSchema,
+  type ChangePasswordInput,
+  type UpdateProfileInput,
+} from "./dto/users.dto";
 import { toUserResponse } from "./helpers/user-mapper.helper";
 import { UsersService } from "./users.service";
 
+@Controller("api/users")
+@UseGuards(AuthGuard)
 export class UsersController {
-  // PATCH /api/users/me
-  static async updateMe(req: Request, res: Response): Promise<void> {
-    const { user } = getAuth(req);
-    const input = parseInput(UpdateProfileSchema, req.body);
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly authCookies: AuthCookiesService,
+  ) {}
 
-    const updated = await UsersService.updateProfile(user, input, getClientInfo(req));
-    res.status(200).json({ user: toUserResponse(updated) });
+  @Patch("me")
+  async updateMe(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(UpdateProfileSchema)) input: UpdateProfileInput,
+  ) {
+    const { user } = getAuth(req);
+    const updated = await this.usersService.updateProfile(user, input, getClientInfo(req));
+    return { user: toUserResponse(updated) };
   }
 
-  // POST /api/users/me/password
-  static async changePassword(req: Request, res: Response): Promise<void> {
+  @Post("me/password")
+  @HttpCode(200)
+  async changePassword(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(ChangePasswordSchema)) input: ChangePasswordInput,
+  ) {
     const { user, session } = getAuth(req);
-    const input = parseInput(ChangePasswordSchema, req.body);
-
-    await UsersService.changePassword(user, session.id, input, getClientInfo(req));
-    res.status(200).json({ success: true });
+    await this.usersService.changePassword(user, session.id, input, getClientInfo(req));
+    return { success: true };
   }
 
-  // DELETE /api/users/me
-  static async deleteMe(req: Request, res: Response): Promise<void> {
+  @Delete("me")
+  @HttpCode(204)
+  async deleteMe(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body(new ZodValidationPipe(DeleteAccountSchema)) input: { currentPassword: string },
+  ): Promise<void> {
     const { user } = getAuth(req);
-    const { currentPassword } = parseInput(DeleteAccountSchema, req.body);
-
-    await UsersService.deleteAccount(user, currentPassword, getClientInfo(req));
-    clearAuthCookies(res);
-    res.status(204).end();
+    await this.usersService.deleteAccount(user, input.currentPassword, getClientInfo(req));
+    this.authCookies.clear(res);
   }
 
-  // GET /api/users/me/stats
-  static async stats(req: Request, res: Response): Promise<void> {
+  @Get("me/stats")
+  async stats(@Req() req: Request) {
     const { user } = getAuth(req);
-    res.status(200).json({ stats: await UsersService.getStats(user) });
+    return { stats: await this.usersService.getStats(user) };
   }
 }

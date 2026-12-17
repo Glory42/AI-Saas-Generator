@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { promoteToAdmin, resetDatabase } from "./setup/database";
 import { registerUser, startTestServer, type TestServer } from "./setup/test-client";
 
@@ -81,7 +81,7 @@ describe("admin", () => {
     expect((await admin.client.request("DELETE", `/api/admin/users/${target.user.id}`)).status).toBe(404);
 
     // Audit writes are fire-and-forget, so give the insert a moment to land.
-    await Bun.sleep(100);
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const logs = await admin.client.request<{ items: { action: string; actorEmail: string | null }[]; nextCursor: string | null }>(
       "GET",
       "/api/admin/audit-logs?limit=50",

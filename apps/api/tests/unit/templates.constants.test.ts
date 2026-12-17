@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { TEMPLATES, TEMPLATES_BY_ID } from "../../src/modules/templates/constants/templates.constants";
 import { toTemplateResponse } from "../../src/modules/templates/helpers/template-mapper.helper";
 

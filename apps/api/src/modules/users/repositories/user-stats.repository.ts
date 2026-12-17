@@ -1,18 +1,22 @@
+import { Inject, Injectable } from "@nestjs/common";
 import { and, count, desc, eq, sql, sum } from "drizzle-orm";
-import { db } from "../../../infrastructure/database/db";
+import { DATABASE, type Database } from "../../../database/database.service";
 import { generations } from "../../generations/generations.entity";
 import { images } from "../../images/images.entity";
 
 const completed = (userId: string) => and(eq(generations.userId, userId), eq(generations.status, "completed"));
 
+@Injectable()
 export class UserStatsRepository {
-  static async imageCount(userId: string): Promise<number> {
-    const [row] = await db.select({ total: count() }).from(images).where(eq(images.userId, userId));
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async imageCount(userId: string): Promise<number> {
+    const [row] = await this.db.select({ total: count() }).from(images).where(eq(images.userId, userId));
     return row?.total ?? 0;
   }
 
-  static async generationTotals(userId: string) {
-    const [row] = await db
+  async generationTotals(userId: string) {
+    const [row] = await this.db
       .select({
         total: count(),
         cached: count(sql`case when ${generations.cached} then 1 end`),
@@ -32,8 +36,8 @@ export class UserStatsRepository {
     };
   }
 
-  static async mostUsedTemplateId(userId: string): Promise<string | null> {
-    const [row] = await db
+  async mostUsedTemplateId(userId: string): Promise<string | null> {
+    const [row] = await this.db
       .select({ templateId: generations.templateId, uses: count() })
       .from(generations)
       .where(completed(userId))

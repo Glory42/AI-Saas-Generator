@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { parseCookie } from "../../src/commons/helpers/cookies.helper";
 
 describe("parseCookie", () => {

@@ -1,17 +1,21 @@
-let timingHash: Promise<string> | null = null;
+import { Injectable } from "@nestjs/common";
+import { Algorithm, hash, verify } from "@node-rs/argon2";
 
+@Injectable()
 export class PasswordService {
-  static hash(password: string): Promise<string> {
-    return Bun.password.hash(password, { algorithm: "argon2id" });
+  private timingHash: Promise<string> | null = null;
+
+  hash(password: string): Promise<string> {
+    return hash(password, { algorithm: Algorithm.Argon2id });
   }
 
-  static verify(password: string, hash: string): Promise<boolean> {
-    return Bun.password.verify(password, hash);
+  verify(password: string, hashValue: string): Promise<boolean> {
+    return verify(hashValue, password);
   }
 
   // Verifies against a throwaway hash so unknown emails take as long as wrong passwords.
-  static async burnVerifyTime(password: string): Promise<void> {
-    timingHash ??= PasswordService.hash("timing-equalizer-password");
-    await Bun.password.verify(password, await timingHash);
+  async burnVerifyTime(password: string): Promise<void> {
+    this.timingHash ??= this.hash("timing-equalizer-password");
+    await verify(await this.timingHash, password);
   }
 }

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { resetDatabase } from "./setup/database";
 import { loginBody, registerUser, startTestServer, TestClient, type TestServer } from "./setup/test-client";
 

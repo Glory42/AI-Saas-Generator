@@ -1,3 +1,4 @@
+import { Injectable } from "@nestjs/common";
 import {
   AccountLockedError,
   ConflictError,
@@ -5,11 +6,11 @@ import {
   UnauthorizedError,
 } from "../../commons/errors/app-error";
 import type { ClientInfo } from "../../commons/http/request-context";
-import { AuditService } from "../audit/audit.service";
-import { AUDIT_ACTIONS } from "../audit/constants/audit-actions.constants";
 import { toAuthUser } from "../users/helpers/user-mapper.helper";
 import { isUniqueViolation, UsersRepository } from "../users/repositories/users.repository";
 import type { UserRow } from "../users/users.entity";
+import { AuditService } from "../audit/audit.service";
+import { AUDIT_ACTIONS } from "../audit/constants/audit-actions.constants";
 import type { LoginInput, RegisterInput } from "./dto/auth.dto";
 import { evaluateLockout, LOCKOUT_RULES } from "./policies/lockout.policy";
 import { LoginAttemptsRepository } from "./repositories/login-attempts.repository";
@@ -19,72 +20,84 @@ import type { IssuedSession, ResolvedAuth } from "./types/auth.types";
 
 type AuthResult = { user: UserRow; session: IssuedSession };
 
-const assertNotLockedOut = async (email: string, client: ClientInfo): Promise<void> => {
-  const now = new Date();
-  const [recentEmailAttempts, ipFailures] = await Promise.all([
-    LoginAttemptsRepository.recentForEmail(email, LOCKOUT_RULES.emailMaxConsecutiveFailures),
-    client.ipAddress
-      ? LoginAttemptsRepository.failuresForIpSince(client.ipAddress, new Date(now.getTime() - LOCKOUT_RULES.ipWindowMs))
-      : Promise.resolve({ total: 0, oldest: null }),
-  ]);
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly loginAttemptsRepository: LoginAttemptsRepository,
+    private readonly passwordService: PasswordService,
+    private readonly sessionService: SessionService,
+    private readonly auditService: AuditService,
+  ) {}
 
-  const decision = evaluateLockout({
-    recentEmailAttempts,
-    ipFailuresInWindow: ipFailures.total,
-    oldestIpFailureAt: ipFailures.oldest,
-    now,
-  });
-  if (!decision.locked) return;
+  private async assertNotLockedOut(email: string, client: ClientInfo): Promise<void> {
+    const now = new Date();
+    const [recentEmailAttempts, ipFailures] = await Promise.all([
+      this.loginAttemptsRepository.recentForEmail(email, LOCKOUT_RULES.emailMaxConsecutiveFailures),
+      client.ipAddress
+        ? this.loginAttemptsRepository.failuresForIpSince(
+            client.ipAddress,
+            new Date(now.getTime() - LOCKOUT_RULES.ipWindowMs),
+          )
+        : Promise.resolve({ total: 0, oldest: null }),
+    ]);
 
-  AuditService.record({
-    actorId: null,
-    action: AUDIT_ACTIONS.loginBlocked,
-    metadata: { email, scope: decision.scope },
-    ipAddress: client.ipAddress,
-  });
-  const message =
-    decision.scope === "email"
-      ? "Too many failed login attempts for this account. Try again later."
-      : "Too many failed login attempts from this network. Try again later.";
-  throw new AccountLockedError(message, decision.retryAfterSeconds);
-};
+    const decision = evaluateLockout({
+      recentEmailAttempts,
+      ipFailuresInWindow: ipFailures.total,
+      oldestIpFailureAt: ipFailures.oldest,
+      now,
+    });
+    if (!decision.locked) return;
 
-const findUserWithPassword = async (email: string, password: string): Promise<UserRow | null> => {
-  const user = await UsersRepository.findByEmail(email);
-  if (!user) {
-    await PasswordService.burnVerifyTime(password);
-    return null;
+    this.auditService.record({
+      actorId: null,
+      action: AUDIT_ACTIONS.loginBlocked,
+      metadata: { email, scope: decision.scope },
+      ipAddress: client.ipAddress,
+    });
+    const message =
+      decision.scope === "email"
+        ? "Too many failed login attempts for this account. Try again later."
+        : "Too many failed login attempts from this network. Try again later.";
+    throw new AccountLockedError(message, decision.retryAfterSeconds);
   }
 
-  return (await PasswordService.verify(password, user.passwordHash)) ? user : null;
-};
+  private async findUserWithPassword(email: string, password: string): Promise<UserRow | null> {
+    const user = await this.usersRepository.findByEmail(email);
+    if (!user) {
+      await this.passwordService.burnVerifyTime(password);
+      return null;
+    }
 
-export class AuthService {
-  static async register(input: RegisterInput, client: ClientInfo): Promise<AuthResult> {
-    const passwordHash = await PasswordService.hash(input.password);
+    return (await this.passwordService.verify(password, user.passwordHash)) ? user : null;
+  }
+
+  async register(input: RegisterInput, client: ClientInfo): Promise<AuthResult> {
+    const passwordHash = await this.passwordService.hash(input.password);
 
     let user: UserRow;
     try {
-      user = await UsersRepository.insert({ email: input.email, username: input.username, passwordHash });
+      user = await this.usersRepository.insert({ email: input.email, username: input.username, passwordHash });
     } catch (error) {
       if (isUniqueViolation(error)) throw new ConflictError("An account with this email already exists");
       throw error;
     }
 
-    const session = await SessionService.create(toAuthUser(user), client);
-    AuditService.record({ actorId: user.id, action: AUDIT_ACTIONS.register, ipAddress: client.ipAddress });
+    const session = await this.sessionService.create(toAuthUser(user), client);
+    this.auditService.record({ actorId: user.id, action: AUDIT_ACTIONS.register, ipAddress: client.ipAddress });
 
     return { user, session };
   }
 
-  static async login(input: LoginInput, client: ClientInfo): Promise<AuthResult> {
-    await assertNotLockedOut(input.email, client);
+  async login(input: LoginInput, client: ClientInfo): Promise<AuthResult> {
+    await this.assertNotLockedOut(input.email, client);
 
-    const user = await findUserWithPassword(input.email, input.password);
-    await LoginAttemptsRepository.record(input.email, client.ipAddress, user !== null);
+    const user = await this.findUserWithPassword(input.email, input.password);
+    await this.loginAttemptsRepository.record(input.email, client.ipAddress, user !== null);
 
     if (!user) {
-      AuditService.record({
+      this.auditService.record({
         actorId: null,
         action: AUDIT_ACTIONS.loginFailed,
         metadata: { email: input.email },
@@ -93,38 +106,41 @@ export class AuthService {
       throw new InvalidCredentialsError();
     }
 
-    const session = await SessionService.create(toAuthUser(user), client);
-    AuditService.record({ actorId: user.id, action: AUDIT_ACTIONS.login, ipAddress: client.ipAddress });
+    const session = await this.sessionService.create(toAuthUser(user), client);
+    this.auditService.record({ actorId: user.id, action: AUDIT_ACTIONS.login, ipAddress: client.ipAddress });
 
     return { user, session };
   }
 
-  static async refresh(refreshToken: string | null, client: ClientInfo): Promise<ResolvedAuth & { rotated: IssuedSession }> {
-    const resolved = refreshToken ? await SessionService.rotate(refreshToken, client) : null;
+  async refresh(
+    refreshToken: string | null,
+    client: ClientInfo,
+  ): Promise<ResolvedAuth & { rotated: IssuedSession }> {
+    const resolved = refreshToken ? await this.sessionService.rotate(refreshToken, client) : null;
     if (!resolved) throw new UnauthorizedError("Session expired, please sign in again");
     return resolved;
   }
 
-  static async logout(tokens: { accessToken: string | null; refreshToken: string | null }, client: ClientInfo) {
+  async logout(tokens: { accessToken: string | null; refreshToken: string | null }, client: ClientInfo) {
     let userId: string | null = null;
 
     if (tokens.refreshToken) {
-      userId = await SessionService.revokeByRefreshToken(tokens.refreshToken);
+      userId = await this.sessionService.revokeByRefreshToken(tokens.refreshToken);
     } else if (tokens.accessToken) {
-      const resolved = await SessionService.resolveAccessToken(tokens.accessToken);
+      const resolved = await this.sessionService.resolveAccessToken(tokens.accessToken);
       if (resolved) {
-        await SessionService.revoke(resolved.session.id);
+        await this.sessionService.revoke(resolved.session.id);
         userId = resolved.user.id;
       }
     }
 
     if (userId) {
-      AuditService.record({ actorId: userId, action: AUDIT_ACTIONS.logout, ipAddress: client.ipAddress });
+      this.auditService.record({ actorId: userId, action: AUDIT_ACTIONS.logout, ipAddress: client.ipAddress });
     }
   }
 
-  static async logoutAll(userId: string, client: ClientInfo): Promise<void> {
-    await SessionService.revokeAll(userId);
-    AuditService.record({ actorId: userId, action: AUDIT_ACTIONS.logoutAll, ipAddress: client.ipAddress });
+  async logoutAll(userId: string, client: ClientInfo): Promise<void> {
+    await this.sessionService.revokeAll(userId);
+    this.auditService.record({ actorId: userId, action: AUDIT_ACTIONS.logoutAll, ipAddress: client.ipAddress });
   }
 }

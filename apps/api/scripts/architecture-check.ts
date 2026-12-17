@@ -9,13 +9,14 @@ type Rule = {
   message: string;
 };
 
-const projectRoot = path.resolve(import.meta.dir, "..");
+const projectRoot = process.cwd();
 const sourceRoot = path.join(projectRoot, "src");
 
 const isRepository = (specifier: string) => specifier.includes("/repositories/") || specifier.endsWith(".repository");
-const isService = (specifier: string) => specifier.includes("/services/") || specifier.endsWith(".service");
+const isService = (specifier: string) =>
+  specifier.includes("/services/") || (specifier.endsWith(".service") && !specifier.includes("/database/"));
 const isController = (specifier: string) => specifier.endsWith(".controller");
-const isDatabase = (specifier: string) => specifier.includes("infrastructure/database");
+const isDatabase = (specifier: string) => specifier.includes("database");
 
 const RULES: Rule[] = [
   {
@@ -60,17 +61,26 @@ const checkFile = async (absolutePath: string): Promise<Violation[]> => {
   const specifiers = importSpecifiers(await readFile(absolutePath, "utf8"));
 
   return RULES.filter((rule) => rule.appliesTo(file)).flatMap((rule) =>
-    specifiers.filter(rule.forbids).map((specifier) => ({ file, message: `${rule.message} (${specifier})` })),
+    specifiers
+      .filter(rule.forbids)
+      .map((specifier) => ({ file, message: `${rule.message} (${specifier})` })),
   );
 };
 
-const files = await collectTypeScriptFiles(sourceRoot);
-const violations = (await Promise.all(files.map(checkFile))).flat();
+const main = async (): Promise<void> => {
+  const files = await collectTypeScriptFiles(sourceRoot);
+  const violations = (await Promise.all(files.map(checkFile))).flat();
 
-if (violations.length > 0) {
-  console.error("Architecture check failed:");
-  for (const violation of violations) console.error(`  - ${violation.file}: ${violation.message}`);
+  if (violations.length > 0) {
+    console.error("Architecture check failed:");
+    for (const violation of violations) console.error(`  - ${violation.file}: ${violation.message}`);
+    process.exit(1);
+  }
+
+  console.info(`Architecture check passed (${files.length} files).`);
+};
+
+void main().catch((error: unknown) => {
+  console.error(error);
   process.exit(1);
-}
-
-console.info(`Architecture check passed (${files.length} files).`);
+});

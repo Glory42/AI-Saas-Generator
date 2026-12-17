@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ModelTier } from "../../../infrastructure/ai";
+import type { ModelTier } from "../../ai/ai.types";
 
 export type CacheKeyInput = {
   contentHash: string;

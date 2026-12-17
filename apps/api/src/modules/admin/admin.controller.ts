@@ -1,45 +1,53 @@
-import type { Request, Response } from "express";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Query, Req, UseGuards } from "@nestjs/common";
+import type { Request } from "express";
+import { AdminGuard } from "../../commons/guards/admin.guard";
+import { AuthGuard } from "../../commons/guards/auth.guard";
 import { getAuth, getClientInfo } from "../../commons/http/request-context";
-import { CursorQuerySchema, IdParamsSchema } from "../../commons/validation/common.schemas";
-import { parseInput } from "../../commons/validation/parse-input";
+import { ZodValidationPipe } from "../../commons/pipes/zod-validation.pipe";
+import { CursorQuerySchema, IdParamsSchema, type CursorQuery } from "../../commons/validation/common.schemas";
 import { toUserResponse } from "../users/helpers/user-mapper.helper";
 import { AdminService } from "./admin.service";
-import { AdminUsersQuerySchema, UpdateRoleSchema } from "./dto/admin.dto";
+import { AdminUsersQuerySchema, UpdateRoleSchema, type AdminUsersQuery } from "./dto/admin.dto";
+import type { Role } from "../../types/auth";
 
+@Controller("api/admin")
+@UseGuards(AuthGuard, AdminGuard)
 export class AdminController {
-  // GET /api/admin/stats
-  static async stats(_req: Request, res: Response): Promise<void> {
-    res.status(200).json({ stats: await AdminService.getStats() });
+  constructor(private readonly adminService: AdminService) {}
+
+  @Get("stats")
+  async stats() {
+    return { stats: await this.adminService.getStats() };
   }
 
-  // GET /api/admin/users
-  static async listUsers(req: Request, res: Response): Promise<void> {
-    const query = parseInput(AdminUsersQuerySchema, req.query);
-    res.status(200).json(await AdminService.listUsers(query));
+  @Get("users")
+  async listUsers(@Query(new ZodValidationPipe(AdminUsersQuerySchema)) query: AdminUsersQuery) {
+    return this.adminService.listUsers(query);
   }
 
-  // PATCH /api/admin/users/:id/role
-  static async changeRole(req: Request, res: Response): Promise<void> {
+  @Patch("users/:id/role")
+  async changeRole(
+    @Req() req: Request,
+    @Param(new ZodValidationPipe(IdParamsSchema)) params: { id: string },
+    @Body(new ZodValidationPipe(UpdateRoleSchema)) body: { role: Role },
+  ) {
     const { user } = getAuth(req);
-    const { id } = parseInput(IdParamsSchema, req.params);
-    const { role } = parseInput(UpdateRoleSchema, req.body);
-
-    const updated = await AdminService.changeRole(user, id, role, getClientInfo(req));
-    res.status(200).json({ user: toUserResponse(updated) });
+    const updated = await this.adminService.changeRole(user, params.id, body.role, getClientInfo(req));
+    return { user: toUserResponse(updated) };
   }
 
-  // DELETE /api/admin/users/:id
-  static async deleteUser(req: Request, res: Response): Promise<void> {
+  @Delete("users/:id")
+  @HttpCode(204)
+  async deleteUser(
+    @Req() req: Request,
+    @Param(new ZodValidationPipe(IdParamsSchema)) params: { id: string },
+  ): Promise<void> {
     const { user } = getAuth(req);
-    const { id } = parseInput(IdParamsSchema, req.params);
-
-    await AdminService.deleteUser(user, id, getClientInfo(req));
-    res.status(204).end();
+    await this.adminService.deleteUser(user, params.id, getClientInfo(req));
   }
 
-  // GET /api/admin/audit-logs
-  static async auditLogs(req: Request, res: Response): Promise<void> {
-    const { limit, cursor } = parseInput(CursorQuerySchema, req.query);
-    res.status(200).json(await AdminService.listAuditLogs(limit, cursor));
+  @Get("audit-logs")
+  async auditLogs(@Query(new ZodValidationPipe(CursorQuerySchema)) query: CursorQuery) {
+    return this.adminService.listAuditLogs(query.limit, query.cursor);
   }
 }

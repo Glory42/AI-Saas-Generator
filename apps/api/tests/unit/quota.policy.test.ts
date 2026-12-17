@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { evaluateQuota, QUOTA_WINDOW_MS, windowStart } from "../../src/modules/generations/policies/quota.policy";
 
 const now = new Date("2026-11-05T12:00:00Z");

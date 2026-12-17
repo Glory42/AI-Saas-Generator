@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { buildCacheKey, type CacheKeyInput } from "../../src/modules/generations/helpers/cache-key.helper";
 
 const base: CacheKeyInput = { contentHash: "abc", templateId: "ecommerce-clean", promptVersion: 1, modelTier: "flash" };

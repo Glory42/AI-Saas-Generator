@@ -1,45 +1,77 @@
-import type { Request, Response } from "express";
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Request } from "express";
+import multer from "multer";
 import { BadRequestError } from "../../commons/errors/app-error";
 import { getAuth, getClientInfo } from "../../commons/http/request-context";
-import { CursorQuerySchema, IdParamsSchema } from "../../commons/validation/common.schemas";
-import { parseInput } from "../../commons/validation/parse-input";
+import { AuthGuard } from "../../commons/guards/auth.guard";
+import { ZodValidationPipe } from "../../commons/pipes/zod-validation.pipe";
+import { CursorQuerySchema, IdParamsSchema, type CursorQuery } from "../../commons/validation/common.schemas";
+import { MAX_UPLOAD_BYTES } from "./constants/images.constants";
 import { toImageResponse, toImageWithGenerationsResponse } from "./helpers/image-mapper.helper";
 import { ImagesService } from "./images.service";
 
+const uploadOptions = {
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+};
+
+// Format is checked from the bytes in the service; multer only bounds size and count.
+@Controller("api/images")
+@UseGuards(AuthGuard)
 export class ImagesController {
-  // POST /api/images (multipart, field "image")
-  static async upload(req: Request, res: Response): Promise<void> {
-    const { user } = getAuth(req);
-    if (!req.file) throw new BadRequestError("Attach an image in the 'image' field");
+  constructor(private readonly imagesService: ImagesService) {}
 
-    const image = await ImagesService.upload(user.id, req.file.buffer, getClientInfo(req));
-    res.status(201).json({ image: toImageResponse(image) });
+  @Post()
+  @HttpCode(201)
+  @UseInterceptors(FileInterceptor("image", uploadOptions))
+  async upload(@Req() req: Request, @UploadedFile() file?: Express.Multer.File) {
+    const { user } = getAuth(req);
+    if (!file) throw new BadRequestError("Attach an image in the 'image' field");
+
+    const image = await this.imagesService.upload(user.id, file.buffer, getClientInfo(req));
+    return { image: toImageResponse(image) };
   }
 
-  // GET /api/images
-  static async list(req: Request, res: Response): Promise<void> {
+  @Get()
+  async list(
+    @Req() req: Request,
+    @Query(new ZodValidationPipe(CursorQuerySchema)) query: CursorQuery,
+  ) {
     const { user } = getAuth(req);
-    const { limit, cursor } = parseInput(CursorQuerySchema, req.query);
-
-    const page = await ImagesService.listPage(user.id, limit, cursor);
-    res.status(200).json({ items: page.items.map(toImageWithGenerationsResponse), nextCursor: page.nextCursor });
+    const page = await this.imagesService.listPage(user.id, query.limit, query.cursor);
+    return { items: page.items.map(toImageWithGenerationsResponse), nextCursor: page.nextCursor };
   }
 
-  // GET /api/images/:id
-  static async getById(req: Request, res: Response): Promise<void> {
+  @Get(":id")
+  async getById(
+    @Req() req: Request,
+    @Param(new ZodValidationPipe(IdParamsSchema)) params: { id: string },
+  ) {
     const { user } = getAuth(req);
-    const { id } = parseInput(IdParamsSchema, req.params);
-
-    const image = await ImagesService.getOwnedWithGenerations(user.id, id);
-    res.status(200).json({ image: toImageWithGenerationsResponse(image) });
+    const image = await this.imagesService.getOwnedWithGenerations(user.id, params.id);
+    return { image: toImageWithGenerationsResponse(image) };
   }
 
-  // DELETE /api/images/:id
-  static async delete(req: Request, res: Response): Promise<void> {
+  @Delete(":id")
+  @HttpCode(204)
+  async delete(
+    @Req() req: Request,
+    @Param(new ZodValidationPipe(IdParamsSchema)) params: { id: string },
+  ): Promise<void> {
     const { user } = getAuth(req);
-    const { id } = parseInput(IdParamsSchema, req.params);
-
-    await ImagesService.delete(user.id, id, getClientInfo(req));
-    res.status(204).end();
+    await this.imagesService.delete(user.id, params.id, getClientInfo(req));
   }
 }
