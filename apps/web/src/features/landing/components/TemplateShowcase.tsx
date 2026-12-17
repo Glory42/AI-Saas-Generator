@@ -7,8 +7,8 @@ export function TemplateShowcase() {
 
   if (isPending) {
     return (
-      <div className="grid gap-4 md:grid-cols-3">
-        {Array.from({ length: 3 }, (_, index) => (
+      <div className="grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} className="h-32" />
         ))}
       </div>
@@ -17,16 +17,24 @@ export function TemplateShowcase() {
   if (isError || templates.length === 0) return null;
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      {templates.map((template) => (
-        <div key={template.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card/60 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">{template.label}</h3>
+    <ol className="grid border-t-2 border-foreground md:grid-cols-2 md:gap-x-10">
+      {templates.map((template, index) => (
+        <li key={template.id} className="border-b border-border py-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-baseline gap-3">
+              <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-primary">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3 className="font-display text-2xl leading-tight font-medium tracking-tight">{template.label}</h3>
+            </div>
             <TierBadge tier={template.modelTier} />
           </div>
-          <p className="text-sm text-muted-foreground">{template.description}</p>
-        </div>
+          <p className="mt-2 pl-7 text-sm leading-relaxed text-muted-foreground">{template.description}</p>
+          <p className="mt-2 pl-7 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/80">
+            {template.id}
+          </p>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

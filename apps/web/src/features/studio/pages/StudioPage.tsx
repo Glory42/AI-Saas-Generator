@@ -45,33 +45,36 @@ export function StudioPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <PageHeader
+        eyebrow="Workspace / 01"
         title="Studio"
         description="Upload a product photo, choose a style and let the pipeline do the rest."
         actions={<QuotaIndicator />}
       />
 
-      <Card className="mb-6">
+      <Card className="mb-8">
         <CardHeader>
-          <CardTitle>1. Pick a style</CardTitle>
-          <CardDescription>Flash styles are fast and cheap; Pro styles use the higher-quality model.</CardDescription>
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">Step 01</p>
+          <CardTitle>Pick a style</CardTitle>
+          <CardDescription>Flash styles are fast and inexpensive; Pro styles use the higher-quality model.</CardDescription>
         </CardHeader>
         <CardContent>
           <TemplatePicker value={templateId} onChange={setTemplateId} disabled={generate.isPending} />
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2">
         <Card className="flex flex-col">
           <CardHeader>
-            <CardTitle>2. Upload your photo</CardTitle>
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">Step 02</p>
+            <CardTitle>Upload your photo</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3">
+          <CardContent className="flex flex-1 flex-col gap-4">
             {previewUrl ? (
-              <div className="relative flex min-h-72 flex-1 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30">
+              <div className="relative flex min-h-80 flex-1 items-center justify-center overflow-hidden border border-foreground/30 bg-muted/50 p-3">
                 <img src={previewUrl} alt="Original upload" className="max-h-[28rem] w-full object-contain" />
                 {upload.isPending ? (
-                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-background/70 text-sm">
-                    <Spinner className="text-primary" /> Uploading…
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-background/85 font-mono text-[10px] uppercase tracking-[0.14em]">
+                    <Spinner size="sm" className="text-primary" /> Uploading…
                   </div>
                 ) : null}
               </div>
@@ -79,8 +82,8 @@ export function StudioPage() {
               <ImageDropzone onFileAccepted={handleFileAccepted} />
             )}
             {previewUrl ? (
-              <Button variant="ghost" onClick={handleReset} disabled={upload.isPending || generate.isPending}>
-                <RotateCcw className="h-4 w-4" aria-hidden /> Use a different photo
+              <Button variant="outline" onClick={handleReset} disabled={upload.isPending || generate.isPending}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Use a different photo
               </Button>
             ) : null}
           </CardContent>
@@ -88,9 +91,10 @@ export function StudioPage() {
 
         <Card className="flex flex-col">
           <CardHeader>
-            <CardTitle>3. Generate</CardTitle>
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">Step 03</p>
+            <CardTitle>Generate</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3">
+          <CardContent className="flex flex-1 flex-col gap-4">
             <ResultPanel
               result={generate.data}
               isGenerating={generate.isPending}
@@ -101,7 +105,7 @@ export function StudioPage() {
               {generate.data ? "Generate again" : "Generate"}
             </Button>
             {!uploadedImage || !templateId ? (
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 {!templateId ? "Pick a style" : "Upload a photo"} to enable generation.
               </p>
             ) : null}

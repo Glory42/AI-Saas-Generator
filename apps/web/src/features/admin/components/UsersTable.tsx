@@ -53,7 +53,10 @@ export function UsersTable({ currentUserId, query, onQueryChange }: UsersTablePr
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>Users</CardTitle>
+        <div>
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">Directory</p>
+          <CardTitle>Users</CardTitle>
+        </div>
         <form onSubmit={handleSearch} role="search" className="flex gap-2">
           <Input
             aria-label="Search users by email or username"
@@ -73,43 +76,45 @@ export function UsersTable({ currentUserId, query, onQueryChange }: UsersTablePr
             <Spinner className="text-primary" />
           </div>
         ) : isError ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="border border-destructive border-l-4 bg-destructive/5 p-3 text-sm text-destructive">
             {error.message}
           </p>
         ) : data.items.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No users match that search.</p>
+          <p className="border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
+            No users match that search.
+          </p>
         ) : (
           <div className={isPlaceholderData ? "opacity-60" : undefined}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr className="border-b border-border">
-                    <th className="py-3 pr-4 font-medium">User</th>
-                    <th className="py-3 pr-4 font-medium">Role</th>
-                    <th className="py-3 pr-4 font-medium">Usage</th>
-                    <th className="py-3 pr-4 font-medium">Joined</th>
-                    <th className="py-3 font-medium">
-                      <span className="sr-only">Actions</span>
-                    </th>
+                <thead className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <tr className="border-b border-foreground">
+                    <th className="py-2.5 pr-4 font-medium">User</th>
+                    <th className="py-2.5 pr-4 font-medium">Role</th>
+                    <th className="py-2.5 pr-4 font-medium">Usage</th>
+                    <th className="py-2.5 pr-4 font-medium">Joined</th>
+                    <th className="py-2.5 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.items.map((user) => {
                     const isSelf = user.id === currentUserId;
                     return (
-                      <tr key={user.id} className="border-b border-border/60 last:border-0">
+                      <tr key={user.id} className="border-b border-border/70 last:border-0 hover:bg-muted/30">
                         <td className="py-3 pr-4">
                           <div className="font-medium">{user.username}</div>
-                          <div className="text-xs text-muted-foreground">{user.email}</div>
+                          <div className="font-mono text-[11px] text-muted-foreground">{user.email}</div>
                         </td>
                         <td className="py-3 pr-4">
                           <Badge variant={user.role === "admin" ? "primary" : "neutral"}>{user.role}</Badge>
                         </td>
-                        <td className="py-3 pr-4 text-xs text-muted-foreground">
+                        <td className="py-3 pr-4 font-mono text-[11px] leading-relaxed text-muted-foreground">
                           {formatNumber(user.imageCount)} images · {formatNumber(user.generationCount)} gens ·{" "}
                           {formatUsd(user.totalCostUsd)}
                         </td>
-                        <td className="py-3 pr-4 text-xs text-muted-foreground">{formatDate(user.createdAt)}</td>
+                        <td className="py-3 pr-4 font-mono text-[11px] text-muted-foreground">
+                          {formatDate(user.createdAt)}
+                        </td>
                         <td className="py-3">
                           <div className="flex justify-end gap-2">
                             <Button
@@ -120,9 +125,9 @@ export function UsersTable({ currentUserId, query, onQueryChange }: UsersTablePr
                               title={isSelf ? "You can't change your own role" : undefined}
                             >
                               {user.role === "admin" ? (
-                                <ShieldOff className="h-4 w-4" aria-hidden />
+                                <ShieldOff className="h-3.5 w-3.5" aria-hidden />
                               ) : (
-                                <ShieldCheck className="h-4 w-4" aria-hidden />
+                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                               )}
                               {user.role === "admin" ? "Demote" : "Promote"}
                             </Button>
@@ -143,7 +148,7 @@ export function UsersTable({ currentUserId, query, onQueryChange }: UsersTablePr
                 </tbody>
               </table>
             </div>
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+            <div className="mt-4 flex items-center justify-between border-t border-border pt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
               <span>
                 Page {query.page} of {totalPages} · {formatNumber(data.total)} users
               </span>

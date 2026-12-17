@@ -16,8 +16,8 @@ export function TemplatePicker({ value, onChange, disabled = false }: TemplatePi
   if (isPending) {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton key={index} className="h-24" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-28" />
         ))}
       </div>
     );
@@ -29,7 +29,7 @@ export function TemplatePicker({ value, onChange, disabled = false }: TemplatePi
 
   return (
     <div role="radiogroup" aria-label="Style" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {templates.map((template) => {
+      {templates.map((template, index) => {
         const selected = template.id === value;
         return (
           <button
@@ -40,20 +40,27 @@ export function TemplatePicker({ value, onChange, disabled = false }: TemplatePi
             disabled={disabled}
             onClick={() => onChange(template.id)}
             className={cn(
-              "relative flex flex-col gap-2 rounded-lg border p-4 text-left transition-colors",
+              "relative flex flex-col gap-2 border p-4 pr-7 text-left transition-colors",
               "disabled:cursor-not-allowed disabled:opacity-60",
               selected
-                ? "border-primary bg-primary/10 ring-1 ring-primary"
-                : "border-border bg-card/60 hover:border-primary/50 hover:bg-muted/60",
+                ? "border-foreground bg-primary/5 shadow-hard-sm"
+                : "border-border bg-card hover:border-foreground hover:bg-muted/40",
             )}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{template.label}</span>
+            <div className="flex items-start justify-between gap-2">
+              <span className="flex items-baseline gap-2">
+                <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-primary">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="font-display text-xl leading-tight font-medium tracking-tight">
+                  {template.label}
+                </span>
+              </span>
               <TierBadge tier={template.modelTier} />
             </div>
-            <p className="text-xs text-muted-foreground">{template.description}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{template.description}</p>
             {selected ? (
-              <Check className="absolute right-3 bottom-3 h-4 w-4 text-primary" aria-hidden />
+              <Check className="absolute right-2.5 bottom-3 h-4 w-4 text-primary" aria-hidden />
             ) : null}
           </button>
         );

@@ -58,11 +58,14 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
         hint="At least 8 characters."
       />
       {register.error ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="border border-destructive border-l-4 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+        >
           {register.error.message}
         </p>
       ) : null}
-      <Button type="submit" size="lg" loading={register.isPending}>
+      <Button type="submit" size="lg" loading={register.isPending} className="mt-1 w-full">
         Create account
       </Button>
     </form>

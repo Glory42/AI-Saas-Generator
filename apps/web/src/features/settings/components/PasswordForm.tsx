@@ -42,6 +42,7 @@ export function PasswordForm() {
   return (
     <Card>
       <CardHeader>
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">03 / Security</p>
         <CardTitle>Password</CardTitle>
         <CardDescription>Changing it signs out every other device.</CardDescription>
       </CardHeader>
@@ -73,7 +74,10 @@ export function PasswordForm() {
             error={errors.confirmPassword}
           />
           {changePassword.error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              role="alert"
+              className="border border-destructive border-l-4 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+            >
               {changePassword.error.message}
             </p>
           ) : null}
