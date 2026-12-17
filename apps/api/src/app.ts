@@ -14,6 +14,8 @@ import { createApiLimiter, createCredentialLimiter } from "./commons/http/rate-l
 import { createRequireTrustedOrigin } from "./commons/http/trusted-origin";
 import { logger } from "./commons/utils/logger";
 import { isTrustedOrigin, parseTrustedOrigins } from "./config/origins";
+import { buildOpenApiDocument } from "./openapi/openapi";
+import { OPENAPI_STATE, type OpenApiState } from "./openapi/openapi.state";
 
 export const createApp = async (): Promise<NestExpressApplication> => {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -22,6 +24,7 @@ export const createApp = async (): Promise<NestExpressApplication> => {
   });
 
   const config = app.get(ConfigService);
+  app.get<OpenApiState>(OPENAPI_STATE).document = buildOpenApiDocument(app, config);
   const trustedOrigins = parseTrustedOrigins(config.getOrThrow<string>("CORS_ORIGIN"));
 
   // Render and most PaaS hosts sit behind one proxy hop; req.ip must be the client, not the proxy.

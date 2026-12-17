@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { LogOut, Sparkles } from "lucide-react";
+import { BookOpen, LogOut, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buttonClasses } from "@/components/ui/button-variants";
 import { useAuth, useLogout } from "@/features/auth/hooks/useAuth";
+import { docsUrl } from "@/lib/docs-url";
 
 const NAV_LINK_CLASSES =
   "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
@@ -38,6 +39,9 @@ export function AppNavbar() {
                   Admin
                 </Link>
               ) : null}
+              <a href={docsUrl("/")} target="_blank" rel="noreferrer" className={NAV_LINK_CLASSES}>
+                <BookOpen className="mr-1 inline h-3.5 w-3.5" aria-hidden /> Docs
+              </a>
             </nav>
           ) : null}
         </div>
@@ -51,6 +55,9 @@ export function AppNavbar() {
           </div>
         ) : (
           <div className="flex items-center gap-2">
+            <a href={docsUrl("/")} target="_blank" rel="noreferrer" className={buttonClasses("ghost", "sm")}>
+              <BookOpen className="h-4 w-4" aria-hidden /> Docs
+            </a>
             <Link to="/login" className={buttonClasses("ghost", "sm")}>
               Sign in
             </Link>

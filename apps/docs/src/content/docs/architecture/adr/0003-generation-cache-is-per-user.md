@@ -1,4 +1,7 @@
-# The generation cache is keyed by content hash and scoped to the user
+---
+title: "The generation cache is keyed by content hash and scoped to the user"
+---
+
 
 Re-running the same photo with the same template is common (users click "generate" twice, or
 re-upload the same file), and every image call costs real money. The first version hashed a

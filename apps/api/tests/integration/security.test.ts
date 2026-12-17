@@ -67,4 +67,15 @@ describe("security", () => {
     expect(response.body.templates.length).toBeGreaterThan(0);
     for (const template of response.body.templates) expect(template).not.toHaveProperty("systemPrompt");
   });
+
+  test("serves the generated OpenAPI document", async () => {
+    const response = await new TestClient(server.baseUrl).request<{ openapi: string; paths: Record<string, unknown> }>(
+      "GET",
+      "/api/openapi.json",
+    );
+    expect(response.status).toBe(200);
+    expect(response.body.openapi).toBe("3.0.0");
+    expect(response.body.paths).toHaveProperty("/api/images");
+    expect(response.body.paths).toHaveProperty("/api/admin/audit-logs");
+  });
 });

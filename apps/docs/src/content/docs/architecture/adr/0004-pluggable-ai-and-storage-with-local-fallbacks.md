@@ -1,4 +1,7 @@
-# AI and storage are behind small interfaces with local fallbacks
+---
+title: "AI and storage are behind small interfaces with local fallbacks"
+---
+
 
 Running the first version required a Supabase project, a Cloudinary account and a Gemini key, and
 the server called the paid image model on every boot to "validate" the key. Tests could not run
@@ -17,3 +20,5 @@ mimeType, strategy, costUsd }`) and builds an ordered chain from config: `gemini
 - Integration tests exercise the real upload → generate → cache path with `local-preview` and
   local disk; no module mocking.
 - Production refuses to start without `GEMINI_API_KEY` and Cloudinary credentials (env schema).
+
+> **Note:** The paths referenced above now live in `apps/api/src/modules/ai` and `apps/api/src/modules/storage` (see ADR 0006).

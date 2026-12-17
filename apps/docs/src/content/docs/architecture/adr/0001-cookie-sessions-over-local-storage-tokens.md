@@ -1,4 +1,7 @@
-# Sessions live in httpOnly cookies backed by a sessions table, not in localStorage
+---
+title: "Sessions live in httpOnly cookies backed by a sessions table, not in localStorage"
+---
+
 
 The first version returned a JWT and a refresh token in the login response body and the web app
 kept both in `localStorage`, XOR-"encrypted" with a key that was itself stored in `localStorage`.

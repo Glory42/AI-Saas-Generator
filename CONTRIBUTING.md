@@ -1,69 +1,38 @@
 # Contributing to AI SaaS Generator
 
-Thanks for taking the time to contribute. This guide covers setup, conventions and how to submit
-changes. For architecture details, read [`CLAUDE.md`](CLAUDE.md); for domain terms,
-[`CONTEXT.md`](CONTEXT.md); for the HTTP contract, [`docs/api.md`](docs/api.md).
+Thanks for taking the time to contribute. The full guide — setup, workflows, conventions, testing
+and self-hosting — lives in the documentation app:
 
-## Setup
+- [`apps/docs/src/content/docs/development/contributing.md`](apps/docs/src/content/docs/development/contributing.md)
+
+In short:
 
 ```bash
 bun run install:all
 docker compose up -d postgres
-cp apps/api/.env.example apps/api/.env   # set JWT_ACCESS_SECRET
-(cd apps/api && npm --prefix apps/api run db:migrate)
-bun run dev
+cp apps/api/.env.example apps/api/.env        # set JWT_ACCESS_SECRET
+cp apps/web/.env.example apps/web/.env
+npm --prefix apps/api run db:migrate
+bun run dev                                   # API :5000 + web :5173
+npm --prefix apps/docs run dev                # docs :4321
 ```
-
-You don't need any third-party account: without keys the API uses the local-preview AI strategy
-and local disk storage.
-
-## Workflow
 
 1. Open or pick a GitHub issue.
 2. Branch from `master`: `feat/<short-name>`, `fix/<short-name>` or `refactor/<short-name>`.
-3. Commit with [Conventional Commits](https://www.conventionalcommits.org) scoped to the area:
-   `feat(images): …`, `fix(web): …`, `docs(adr): …`.
-4. Run the checks below, then open a pull request that links the issue.
+3. Commit with [Conventional Commits](https://www.conventionalcommits.org) (`feat(api): …`,
+   `fix(web): …`, `docs(adr): …`).
+4. Run `bun run typecheck`, `bun run lint`, `bun run test` and `bun run test:integration`
+   (needs local Postgres). If the API contract changed, run `bun run docs:generate`.
+5. Open a pull request that links the issue and complete the pull request template.
 
-## Conventions
+Guidelines:
 
-- **Bun only.** Don't add npm or yarn lockfiles.
-- **Types:**
-  - Strict TypeScript; no `any`, `@ts-ignore` or non-null `!` on external data.
-  - Parse request bodies, env and API responses with Zod.
-- **Backend layering:**
-  - Follow `routes → controller → service → repository` (`bun run lint:arch` enforces it).
-  - Pure rules go in `policies/` with unit tests.
-  - Throw `AppError` subclasses; never `res.status(...)` from a service.
-- **Database:**
-  - Edit the `*.entity.ts` file, then run `bun run db:generate`.
-  - Index every column used in `WHERE`/`JOIN`, and keep RLS enabled on new tables (the
-    integration suite checks).
-- **Frontend:**
-  - Feature folders with `api.ts` + `hooks/` + `components/` + `pages/`.
-  - Thin route files; `apiRequest()` only; narrow query invalidation; design tokens instead of hex
-    colors.
-- **Comments:** one line each, explaining *why*.
-- **Docs:** update `docs/api.md` for any endpoint change, and add an ADR in `docs/adr/` for any
-  decision a future contributor might question.
+- Never run tests or migrations against the production Supabase database; integration tests
+  refuse non-local hosts with `NODE_ENV=test`.
+- Follow the layer boundaries in `apps/api` and update DTOs, OpenAPI schemas/spec and docs together.
+- Add tests for bug fixes and new behaviour; keep documentation in `apps/docs` rather than
+  duplicating it elsewhere.
+- Be respectful; all participation is covered by [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+- Report security issues privately as described in [`SECURITY.md`](SECURITY.md).
 
-## Checks
-
-```bash
-bun run typecheck
-bun run lint
-bun run test
-bun run test:integration   # needs the local Postgres
-```
-
-CI runs the same commands. The pre-commit hook runs the lint checks for whichever app has staged
-changes.
-
-## Reporting bugs
-
-Open an issue with steps to reproduce, expected vs. actual behavior, and the `x-request-id`
-response header if an API call failed: it matches the server log line.
-
-## Contact
-
-Questions? Reach me at `me@gorkemkaryol.dev`.
+Questions? Reach the maintainer at `me@gorkemkaryol.dev`.

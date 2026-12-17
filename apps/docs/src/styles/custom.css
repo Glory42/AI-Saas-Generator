@@ -1,0 +1,24 @@
+:root {
+  --sl-color-accent-low: #2b1a12;
+  --sl-color-accent: #d98a4f;
+  --sl-color-accent-high: #f3d5bd;
+  --sl-color-text-accent: #f0b27a;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #f7e5d5;
+  --sl-color-accent: #a34a19;
+  --sl-color-accent-high: #4f2208;
+  --sl-color-text-accent: #8a3c12;
+}
+
+/* Give the embedded API reference room to breathe inside Starlight content pages. */
+main:has(.scalar-app) .sl-markdown-content,
+main:has(.scalar-reference) .sl-markdown-content {
+  max-width: none;
+}
+
+main:has(.scalar-app) .sl-container,
+main:has(.scalar-reference) .sl-container {
+  max-width: 96rem;
+}

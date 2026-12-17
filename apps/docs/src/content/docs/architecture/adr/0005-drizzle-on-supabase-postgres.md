@@ -1,4 +1,7 @@
-# Drizzle ORM on Supabase Postgres instead of the supabase-js client
+---
+title: "Drizzle ORM on Supabase Postgres instead of the supabase-js client"
+---
+
 
 The first version talked to the database through `@supabase/supabase-js` (PostgREST over HTTP)
 with hand-written row interfaces, created three separate clients in three files, and kept the
