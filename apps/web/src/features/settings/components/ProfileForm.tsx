@@ -31,6 +31,7 @@ export function ProfileForm({ user }: { user: User }) {
   return (
     <Card>
       <CardHeader>
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">02 / Profile</p>
         <CardTitle>Profile</CardTitle>
         <CardDescription>How you sign in and how you appear to admins.</CardDescription>
       </CardHeader>
@@ -52,7 +53,10 @@ export function ProfileForm({ user }: { user: User }) {
             autoComplete="email"
           />
           {updateProfile.error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              role="alert"
+              className="border border-destructive border-l-4 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+            >
               {updateProfile.error.message}
             </p>
           ) : null}

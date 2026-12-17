@@ -9,20 +9,16 @@ export function Spinner({ size = "md", className, label }: SpinnerProps) {
     <span
       role="status"
       aria-label={label ?? "Loading"}
-      className={cn(
-        "inline-block animate-spin rounded-full border-current border-t-transparent",
-        SIZES[size],
-        className,
-      )}
+      className={cn("inline-block animate-spin border-current border-t-transparent", SIZES[size], className)}
     />
   );
 }
 
 export function PageSpinner({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-muted-foreground">
       <Spinner size="lg" className="text-primary" label={label} />
-      <p className="text-sm">{label}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em]">{label}</p>
     </div>
   );
 }

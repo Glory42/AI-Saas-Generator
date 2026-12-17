@@ -13,8 +13,12 @@ type AdminPageProps = {
 export function AdminPage({ currentUserId, query, onQueryChange }: AdminPageProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <PageHeader title="Admin" description="System health, user management and the audit trail." />
-      <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Operations / 04"
+        title="Admin"
+        description="System health, user management and the audit trail."
+      />
+      <div className="flex flex-col gap-8">
         <AdminStatsGrid />
         <UsersTable key={query.search} currentUserId={currentUserId} query={query} onQueryChange={onQueryChange} />
         <AuditLogList />

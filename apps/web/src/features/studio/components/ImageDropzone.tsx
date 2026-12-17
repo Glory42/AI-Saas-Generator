@@ -55,17 +55,23 @@ export function ImageDropzone({ onFileAccepted, disabled = false }: ImageDropzon
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex min-h-72 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-8 text-center transition-colors",
-          isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/60 hover:bg-muted/40",
+          "flex min-h-80 flex-1 cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed p-8 text-center transition-colors",
+          isDragging
+            ? "border-primary bg-primary/5"
+            : "border-foreground/35 bg-background hover:border-foreground hover:bg-muted/40",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >
-        <span className="rounded-full bg-primary/15 p-4 text-primary">
-          <ImageUp className="h-7 w-7" aria-hidden />
+        <span className="flex h-14 w-14 items-center justify-center border border-foreground bg-card text-primary">
+          <ImageUp className="h-6 w-6" aria-hidden />
         </span>
         <div>
-          <p className="font-medium">Drop a product photo or click to browse</p>
-          <p className="mt-1 text-xs text-muted-foreground">JPEG, PNG or WebP · up to 10 MB</p>
+          <p className="font-display text-2xl leading-tight font-medium tracking-tight">
+            Drop a product photo
+          </p>
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+            or click to browse · JPEG / PNG / WebP · 10 MB max
+          </p>
         </div>
       </div>
       {/* Kept outside the role="button" div so its own click doesn't bubble back and reopen the picker. */}
@@ -82,7 +88,11 @@ export function ImageDropzone({ onFileAccepted, disabled = false }: ImageDropzon
         }}
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
+        <p
+          id={errorId}
+          role="alert"
+          className="border border-destructive border-l-4 bg-destructive/5 px-3 py-2 text-xs leading-relaxed text-destructive"
+        >
           {error}
         </p>
       ) : null}

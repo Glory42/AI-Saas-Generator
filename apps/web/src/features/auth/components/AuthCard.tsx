@@ -5,14 +5,15 @@ type AuthCardProps = { title: string; description: string; children: ReactNode; 
 
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-md animate-fade-up shadow-2xl shadow-primary/10">
-      <CardHeader className="text-center">
-        <CardTitle className="text-2xl">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+    <Card className="w-full max-w-md border-foreground shadow-hard-lg">
+      <CardHeader className="p-6 pb-5">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Account access</p>
+        <CardTitle className="mt-1 text-3xl">{title}</CardTitle>
+        <CardDescription className="mt-1">{description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-col gap-6 p-6">
         {children}
-        <p className="text-center text-sm text-muted-foreground">{footer}</p>
+        <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">{footer}</p>
       </CardContent>
     </Card>
   );

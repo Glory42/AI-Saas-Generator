@@ -39,11 +39,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         error={errors.password}
       />
       {login.error ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="border border-destructive border-l-4 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+        >
           {login.error.message}
         </p>
       ) : null}
-      <Button type="submit" size="lg" loading={login.isPending}>
+      <Button type="submit" size="lg" loading={login.isPending} className="mt-1 w-full">
         Sign in
       </Button>
     </form>

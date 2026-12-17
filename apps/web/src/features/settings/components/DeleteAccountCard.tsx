@@ -22,9 +22,10 @@ export function DeleteAccountCard() {
   };
 
   return (
-    <Card className="border-destructive/40">
-      <CardHeader>
-        <CardTitle className="text-destructive">Danger zone</CardTitle>
+    <Card className="border-destructive">
+      <CardHeader className="border-destructive/40">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-destructive">05 / Danger zone</p>
+        <CardTitle className="text-destructive">Delete account</CardTitle>
         <CardDescription>
           Deleting your account removes every image, generation and stored file. This can&apos;t be undone.
         </CardDescription>

@@ -1,4 +1,4 @@
-// Mirrors the API's rules (docs/api.md) so forms fail fast; the server stays the authority.
+// Mirrors the API's OpenAPI schemas so forms fail fast; the server stays the authority.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]{3,32}$/;
 

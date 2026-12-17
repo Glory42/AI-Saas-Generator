@@ -61,7 +61,7 @@ export function ModalShell({ isOpen, onClose, title, description, children, clas
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-foreground/60" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -69,17 +69,17 @@ export function ModalShell({ isOpen, onClose, title, description, children, clas
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "relative w-full max-w-md animate-fade-up rounded-xl border border-border bg-card p-6 shadow-2xl",
+          "relative w-full max-w-md rounded-none border-2 border-foreground bg-card p-6 shadow-hard-lg",
           className,
         )}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className="font-display text-3xl leading-tight font-medium tracking-tight">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-1 text-sm text-muted-foreground">
+              <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {description}
               </p>
             ) : null}
