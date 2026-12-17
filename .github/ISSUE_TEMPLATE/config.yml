@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/Glory42/ai-saas-generator/tree/master/apps/docs/src/content/docs
+    about: Setup, architecture, development workflows, self-hosting and the generated API reference.
+  - name: Report a security vulnerability
+    url: https://github.com/Glory42/ai-saas-generator/blob/master/SECURITY.md
+    about: Report security issues privately as described in SECURITY.md instead of opening a public issue.

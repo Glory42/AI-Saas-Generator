@@ -61,5 +61,5 @@ description: Code style, TypeScript/Zod rules, layering, database and frontend c
 ## Tooling
 
 - API and docs use Node.js 24+ and npm with committed lockfiles.
-- Root and web tooling use Bun; do not add yarn lockfiles.
+- All apps use Node.js 24+ and npm with committed lockfiles; do not add yarn lockfiles.
 - The pre-commit hook runs `lint-staged` for changed app files.

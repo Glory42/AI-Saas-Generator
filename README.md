@@ -25,7 +25,7 @@ AI-rendered result you can download and revisit later.
 
 | Layer | Tech |
 | --- | --- |
-| Runtime | Node.js 24+ (API and docs); Bun for root/web tooling |
+| Runtime | Node.js 24+ (API and docs); npm for all apps |
 | Backend | NestJS 12 on the Express adapter, Zod, pino |
 | Database | PostgreSQL 16 (Supabase in production), Drizzle ORM + migrations, RLS on every table |
 | Auth | JWT access cookie (`jose`) + rotating refresh sessions, argon2id via `@node-rs/argon2` |
@@ -36,19 +36,19 @@ AI-rendered result you can download and revisit later.
 
 ## Quick start
 
-Prerequisites: Node.js 24+, Bun (root/web tooling) and Docker.
+Prerequisites: Node.js 24+ and Docker.
 
 ```bash
 git clone https://github.com/Glory42/ai-saas-generator.git
 cd ai-saas-generator
-bun run install:all
+npm run install:all
 
 docker compose up -d postgres
 cp apps/api/.env.example apps/api/.env        # set JWT_ACCESS_SECRET (openssl rand -base64 48)
 cp apps/web/.env.example apps/web/.env
 npm --prefix apps/api run db:migrate
 
-bun run dev                                   # API :5000 + web :5173
+npm run dev                                   # API :5000 + web :5173
 npm --prefix apps/docs run dev                # docs :4321
 ```
 
@@ -74,7 +74,7 @@ project:
 - **Architecture:** system, frontend, backend, database and ADRs
 - **Development:** workflows, conventions, testing, self-hosting and contributing
 - **API reference:** interactive Scalar reference generated from the NestJS OpenAPI spec
-  (`GET /api/openapi.json`; regenerate the checked-in spec with `bun run docs:generate`)
+  (`GET /api/openapi.json`; regenerate the checked-in spec with `npm run docs:generate`)
 
 The docs site is independently runnable and deployable, and is linked from the web app navigation
 and footer.
@@ -82,11 +82,11 @@ and footer.
 ## Quality checks
 
 ```bash
-bun run typecheck           # API + web + docs
-bun run lint                # ESLint + API architecture boundaries
-bun run test                # API unit + web + docs OpenAPI tests
-bun run test:integration    # API HTTP tests against the local Postgres
-bun run build               # API + web + docs production builds
+npm run typecheck           # API + web + docs
+npm run lint                # ESLint + API architecture boundaries
+npm run test                # API unit + web + docs OpenAPI tests
+npm run test:integration    # API HTTP tests against the local Postgres
+npm run build               # API + web + docs production builds
 ```
 
 CI runs all of the above on every pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).

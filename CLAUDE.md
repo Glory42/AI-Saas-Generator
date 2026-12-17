@@ -16,11 +16,11 @@ Admins get system stats, user management and an audit log. Domain terms are defi
 ### Root
 ```bash
 docker compose up -d postgres   # local stand-in for Supabase Postgres on :5433 (dev + test dbs)
-bun run install:all             # install root/web deps and api npm deps
-bun run dev                     # api (:5000) + web (:5173) together
-bun run dev:docs                # docs site (:4321)
-bun run docs:generate           # regenerate apps/docs/public/openapi.json
-bun run typecheck | lint | test # run across both apps
+npm run install:all             # install root + api/web/docs dependencies
+npm run dev                     # api (:5000) + web (:5173) together
+npm run dev:docs                # docs site (:4321)
+npm run docs:generate           # regenerate apps/docs/public/openapi.json
+npm run typecheck | lint | test # run across both apps
 ```
 
 ### Backend (`apps/api/`, Node.js + npm)
@@ -44,17 +44,17 @@ npm run build            # static build to dist/ (copies public/openapi.json)
 npm run typecheck        # astro check
 npm run test             # validates public/openapi.json
 ```
-Regenerate the OpenAPI spec after backend contract changes with `bun run docs:generate`
+Regenerate the OpenAPI spec after backend contract changes with `npm run docs:generate`
 (runs `npm --prefix apps/api run docs:generate`).
 
 ### Frontend (run from `apps/web/`)
 ```bash
-bun run dev              # Vite (port 5173, proxies /api to :5000)
-bun run typecheck        # tsr generate + tsc -b
-bun run lint             # ESLint
-bun run test             # Vitest
-bun run build            # tsr generate + tsc -b + vite build
-bun run routes:generate  # regenerate the TanStack Router tree after adding/renaming routes
+npm run dev              # Vite (port 5173, proxies /api to :5000)
+npm run typecheck        # tsr generate + tsc -b
+npm run lint             # ESLint
+npm run test             # Vitest
+npm run build            # tsr generate + tsc -b + vite build
+npm run routes:generate  # regenerate the TanStack Router tree after adding/renaming routes
 ```
 
 ## Environment
@@ -152,7 +152,7 @@ which tries the strategy chain from `modules/ai`: `gemini-image` (tier picks the
 `StorageModule`. Keys are `uploads/<userId>/<uuid>.webp` and
 `generations/<userId>/<uuid>.<ext>`. Never put emails or other PII in keys.
 
-**Runtime:** `apps/api` runs on Node.js 24+ with npm (`package-lock.json`). No Bun-specific APIs.
+**Runtime:** all apps use Node.js 24+ and npm with committed lockfiles. `apps/api` has no Bun-specific APIs.
 `npm run db:migrate` loads `.env` for the CLI; the server loads it through `@nestjs/config`.
 Integration tests use Vitest and refuse to run against a non-local database.
 
@@ -175,7 +175,7 @@ types/api.ts                # Zod schemas mirroring the generated OpenAPI contra
 ```
 
 **Routing:** use `beforeLoad` for guards, `loader` + `ensureQueryData` for prefetch,
-`validateSearch` for search params. Run `bun run routes:generate` after touching `src/routes/`.
+`validateSearch` for search params. Run `npm run routes:generate` after touching `src/routes/`.
 
 **API calls:** `apiRequest<T>()` only, never raw `fetch`. Parse responses with the schemas in
 `types/api.ts`.
@@ -190,7 +190,7 @@ No hardcoded hex colors in components.
 ## Conventions
 
 - Conventional Commits (`feat(api): …`, `fix(web): …`, `refactor(images): …`).
-- API uses Node.js + npm (`apps/api/package-lock.json`); root/web tooling uses Bun. No yarn lockfiles.
+- All apps use Node.js 24+ and npm with committed lockfiles; do not add yarn lockfiles.
 - No `any`, no `@ts-ignore`, no non-null `!` on external data. Parse it with Zod.
 - One comment line max per comment; explain *why*, not what.
 - Max 300 lines per backend file, 330 per frontend file (ESLint `max-lines`).
@@ -212,13 +212,13 @@ No hardcoded hex colors in components.
 1. Add or edit Markdown/MDX under `apps/docs/src/content/docs/`.
 2. Add sidebar entries in `apps/docs/astro.config.mjs`.
 3. Run `npm --prefix apps/docs run typecheck && npm --prefix apps/docs run test && npm --prefix apps/docs run build`.
-4. Update `apps/docs/public/openapi.json` only via `bun run docs:generate`, never by hand.
+4. Update `apps/docs/public/openapi.json` only via `npm run docs:generate`, never by hand.
 
 ## Adding a frontend feature
 
 1. Create `src/features/<feature>/` with `api.ts` and `hooks/`.
 2. Add Zod schemas to `src/types/api.ts`.
-3. Add route file(s) under `src/routes/` and run `bun run routes:generate`.
+3. Add route file(s) under `src/routes/` and run `npm run routes:generate`.
 
 ## Agent skills
 

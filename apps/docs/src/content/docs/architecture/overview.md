@@ -32,7 +32,7 @@ NestJS on Node.js (Express adapter, port 5000)
 | `CONTEXT.md` | Glossary of domain terms (Image, Generation, Template, Strategy, Cache hit, Quota…) |
 | `docker-compose.yml` | Local PostgreSQL 16 on port 5433 standing in for Supabase |
 
-The API and docs apps use npm (`package-lock.json`); root/web tooling uses Bun (`bun.lock`).
+All apps use Node.js 24+ and npm with committed lockfiles.
 
 ## Request flow
 

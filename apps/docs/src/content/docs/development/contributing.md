@@ -18,12 +18,12 @@ Thanks for taking the time to contribute. This guide covers the workflow; for ar
 ## Setup
 
 ```bash
-bun run install:all
+npm run install:all
 docker compose up -d postgres
 cp apps/api/.env.example apps/api/.env     # set JWT_ACCESS_SECRET
 cp apps/web/.env.example apps/web/.env
 npm --prefix apps/api run db:migrate
-bun run dev                                # API :5000 + web :5173
+npm run dev                                # API :5000 + web :5173
 npm --prefix apps/docs run dev             # docs :4321
 ```
 
@@ -38,12 +38,12 @@ storage.
 4. Run the checks relevant to your change:
 
    ```bash
-   bun run typecheck
-   bun run lint
-   bun run test
-   bun run test:integration       # requires local Postgres
+   npm run typecheck
+   npm run lint
+   npm run test
+   npm run test:integration       # requires local Postgres
    npm --prefix apps/api run docs:generate   # when the API contract changed
-   bun run build
+   npm run build
    ```
 
 5. Fill in the pull request template, link the issue and include screenshots or recordings for UI

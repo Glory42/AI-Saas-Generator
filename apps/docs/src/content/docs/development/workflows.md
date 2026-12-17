@@ -8,15 +8,15 @@ description: Commands and repeatable steps for working across the API, web app a
 ### Root (`/`)
 
 ```bash
-bun run install:all          # root/web Bun deps + npm ci in apps/api and apps/docs
-bun run dev                  # API (:5000) + web (:5173)
-bun run dev:docs             # Astro docs site (:4321)
-bun run typecheck            # API + web + docs
-bun run lint                 # API ESLint + architecture check + web ESLint
-bun run test                 # API unit + web + docs OpenAPI tests
-bun run test:integration     # API HTTP tests against local Postgres
-bun run build                # API + web + docs production builds
-bun run docs:generate        # regenerate apps/docs/public/openapi.json from NestJS
+npm run install:all          # root npm install + npm ci in apps/api, apps/web and apps/docs
+npm run dev                  # API (:5000) + web (:5173)
+npm run dev:docs             # Astro docs site (:4321)
+npm run typecheck            # API + web + docs
+npm run lint                 # API ESLint + architecture check + web ESLint
+npm run test                 # API unit + web + docs OpenAPI tests
+npm run test:integration     # API HTTP tests against local Postgres
+npm run build                # API + web + docs production builds
+npm run docs:generate        # regenerate apps/docs/public/openapi.json from NestJS
 ```
 
 ### API (`apps/api`, Node.js + npm)
@@ -34,16 +34,16 @@ bun run docs:generate        # regenerate apps/docs/public/openapi.json from Nes
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run docs:generate` | Build + write the OpenAPI JSON to `apps/docs/public/openapi.json` |
 
-### Web (`apps/web`, Vite + Bun)
+### Web (`apps/web`, Vite + npm)
 
 ```bash
 cd apps/web
-bun run dev                 # Vite on :5173, proxies /api to :5000
-bun run typecheck           # tsr generate + tsc -b
-bun run lint                # ESLint
-bun run test                # Vitest
-bun run build               # tsr generate + tsc -b + vite build
-bun run routes:generate     # regenerate the TanStack Router tree after route changes
+npm run dev                 # Vite on :5173, proxies /api to :5000
+npm run typecheck           # tsr generate + tsc -b
+npm run lint                # ESLint
+npm run test                # Vitest
+npm run build               # tsr generate + tsc -b + vite build
+npm run routes:generate     # regenerate the TanStack Router tree after route changes
 ```
 
 ### Docs (`apps/docs`, Astro + npm)
@@ -76,7 +76,7 @@ npm run test                # validates public/openapi.json structure and refs
 
 1. Create `apps/web/src/features/<feature>/` with `api.ts` and `hooks/`.
 2. Add Zod schemas to `apps/web/src/types/api.ts` when the API contract changes.
-3. Add route file(s) under `apps/web/src/routes/` and run `bun run routes:generate` in `apps/web`.
+3. Add route file(s) under `apps/web/src/routes/` and run `npm run routes:generate` in `apps/web`.
 4. Add or update Vitest tests under `apps/web/tests/`.
 5. If the feature changes the API contract, regenerate the OpenAPI spec as above.
 

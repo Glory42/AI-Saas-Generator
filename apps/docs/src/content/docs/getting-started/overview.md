@@ -28,7 +28,7 @@ rolling daily quota. Admins get system stats, user management and an audit log.
 
 | Layer | Tech |
 | --- | --- |
-| Runtime | Node.js 24+ (API and docs); Bun for root/web tooling |
+| Runtime | Node.js 24+ (API and docs); npm for all apps |
 | Backend | NestJS 12 on the Express adapter, Zod, pino |
 | Database | PostgreSQL 16 (Supabase in production), Drizzle ORM + drizzle-kit migrations |
 | Auth | JWT access cookie (`jose`) + rotating refresh sessions, argon2id via `@node-rs/argon2` |

@@ -24,8 +24,8 @@ Why migrate:
 
 ## Consequences
 
-- `apps/api` uses npm (`package-lock.json`) and Node.js. Root/web tooling can move to Node/npm
-  without touching the API.
+- `apps/api` uses npm (`package-lock.json`) and Node.js. Root/web tooling later moved to Node/npm
+  as well.
 - Unit and integration tests run with Vitest; the integration suite bootstraps the real Nest
   module graph against the local Postgres test database.
 - Swagger/OpenAPI can now be generated from Nest controller metadata (see the docs platform).

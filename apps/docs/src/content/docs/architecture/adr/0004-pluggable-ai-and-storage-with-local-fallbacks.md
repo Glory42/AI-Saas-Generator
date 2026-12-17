@@ -16,7 +16,7 @@ mimeType, strategy, costUsd }`) and builds an ordered chain from config: `gemini
 
 ## Consequences
 
-- `docker compose up -d postgres && bun run dev` gives a fully working app with no accounts.
+- `docker compose up -d postgres && npm run dev` gives a fully working app with no accounts.
 - Integration tests exercise the real upload → generate → cache path with `local-preview` and
   local disk; no module mocking.
 - Production refuses to start without `GEMINI_API_KEY` and Cloudinary credentials (env schema).
