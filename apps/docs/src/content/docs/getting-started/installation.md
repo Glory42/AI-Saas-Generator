@@ -6,7 +6,6 @@ description: Prerequisites and local setup for the API, web app and documentatio
 ## Prerequisites
 
 - **Node.js 24+** and npm for the API and docs apps.
-- **Bun** for the root/web tooling (the web app is built and tested with Bun).
 - **Docker** for the local PostgreSQL container that stands in for Supabase.
 
 No Gemini or Cloudinary account is needed to run locally: without keys the API uses the
@@ -17,10 +16,10 @@ deterministic `local-preview` strategy and stores files on disk under `apps/api/
 ```bash
 git clone https://github.com/Glory42/ai-saas-generator.git
 cd ai-saas-generator
-bun run install:all
+npm run install:all
 ```
 
-`install:all` installs root/web dependencies with Bun and runs `npm ci` in `apps/api` and
+`install:all` installs root dependencies and runs `npm ci` in `apps/api`, `apps/web` and
 `apps/docs`, so each app owns its own lockfile and scripts.
 
 ## 2. Start Postgres and configure environments
@@ -53,7 +52,7 @@ The API also applies pending migrations before starting in Docker (see
 In separate terminals, or with the root scripts:
 
 ```bash
-bun run dev                    # API on :5000 + web on :5173
+npm run dev                    # API on :5000 + web on :5173
 npm --prefix apps/docs run dev # docs site on :4321
 ```
 
@@ -61,7 +60,7 @@ Or run each independently:
 
 ```bash
 npm --prefix apps/api run dev  # Nest watch mode, http://localhost:5000
-cd apps/web && bun run dev     # Vite, http://localhost:5173 (proxies /api to :5000)
+cd apps/web && npm run dev     # Vite, http://localhost:5173 (proxies /api to :5000)
 ```
 
 Open <http://localhost:5173> and create an account. The API's interactive OpenAPI reference is

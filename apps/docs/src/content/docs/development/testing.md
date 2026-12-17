@@ -43,7 +43,7 @@ emitted during test transforms.
 ## Web tests (`apps/web`)
 
 ```bash
-cd apps/web && bun run test
+cd apps/web && npm run test
 ```
 
 Vitest + Testing Library cover the API client, auth forms, upload validation/dropzone, redirect
@@ -63,11 +63,11 @@ a summary and responses, and that every `$ref` resolves to a defined component s
 ## Full check
 
 ```bash
-bun run typecheck
-bun run lint
-bun run test
-bun run test:integration
-bun run build
+npm run typecheck
+npm run lint
+npm run test
+npm run test:integration
+npm run build
 ```
 
 CI runs these checks across the API, web and docs jobs, with a Postgres service container for the

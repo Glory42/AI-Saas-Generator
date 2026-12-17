@@ -63,10 +63,10 @@ most PaaS hosts; adjust it if your topology differs.
 
 ```bash
 cd apps/web
-bun install
+npm install
 VITE_API_BASE_URL=https://api.example.com \
 VITE_DOCS_URL=https://docs.example.com \
-bun run build
+npm run build
 ```
 
 Serve `apps/web/dist` as a single-page app: rewrite every unknown path to `/index.html`.
