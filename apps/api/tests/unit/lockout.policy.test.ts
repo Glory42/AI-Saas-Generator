@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { evaluateLockout, LOCKOUT_RULES, type LoginAttempt } from "../../src/modules/auth/policies/lockout.policy";
 
 const now = new Date("2026-11-05T12:00:00Z");

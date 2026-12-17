@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { imageForm, pngFile } from "./setup/fixtures";
 import { resetDatabase } from "./setup/database";
 import { registerUser, startTestServer, type TestClient, type TestServer } from "./setup/test-client";

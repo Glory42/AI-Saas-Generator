@@ -1,17 +1,26 @@
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
-import { env } from "../../../infrastructure/config/env";
 import type { Role } from "../../../types/auth";
 
 const ISSUER = "ai-saas-generator";
 const AUDIENCE = "ai-saas-generator-web";
-const secret = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 
 export type AccessTokenClaims = { userId: string; sessionId: string; role: Role };
 
+@Injectable()
 export class TokenService {
-  static async signAccessToken(claims: AccessTokenClaims): Promise<{ token: string; expiresAt: Date }> {
-    const expiresAt = new Date(Date.now() + env.JWT_ACCESS_TTL_SECONDS * 1000);
+  private readonly secret: Uint8Array;
+  private readonly accessTtlSeconds: number;
+
+  constructor(config: ConfigService) {
+    this.secret = new TextEncoder().encode(config.getOrThrow<string>("JWT_ACCESS_SECRET"));
+    this.accessTtlSeconds = config.getOrThrow<number>("JWT_ACCESS_TTL_SECONDS");
+  }
+
+  async signAccessToken(claims: AccessTokenClaims): Promise<{ token: string; expiresAt: Date }> {
+    const expiresAt = new Date(Date.now() + this.accessTtlSeconds * 1000);
     const token = await new SignJWT({ sid: claims.sessionId, role: claims.role })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(claims.userId)
@@ -19,14 +28,14 @@ export class TokenService {
       .setAudience(AUDIENCE)
       .setIssuedAt()
       .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
-      .sign(secret);
+      .sign(this.secret);
 
     return { token, expiresAt };
   }
 
-  static async verifyAccessToken(token: string): Promise<{ userId: string; sessionId: string } | null> {
+  async verifyAccessToken(token: string): Promise<{ userId: string; sessionId: string } | null> {
     try {
-      const { payload } = await jwtVerify(token, secret, {
+      const { payload } = await jwtVerify(token, this.secret, {
         issuer: ISSUER,
         audience: AUDIENCE,
         algorithms: ["HS256"],
@@ -39,11 +48,11 @@ export class TokenService {
     }
   }
 
-  static generateRefreshToken(): string {
+  generateRefreshToken(): string {
     return randomBytes(32).toString("base64url");
   }
 
-  static hashRefreshToken(token: string): string {
+  hashRefreshToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
   }
 }

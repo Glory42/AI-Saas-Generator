@@ -1,4 +1,4 @@
-import type { ModelTier } from "../../../infrastructure/ai";
+import type { ModelTier } from "../../ai/ai.types";
 
 export type TemplateDefinition = {
   id: string;

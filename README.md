@@ -26,8 +26,8 @@ AI-rendered result you can download and revisit later.
 
 | Layer | Tech |
 | --- | --- |
-| Runtime | Bun |
-| Backend | Express 5 + TypeScript, Zod, pino |
+| Runtime | Node.js 24+ |
+| Backend | NestJS 12 (Express adapter) + TypeScript, Zod, pino |
 | Database | Supabase (PostgreSQL), with row-level security on every table |
 | ORM | Drizzle ORM + drizzle-kit migrations |
 | Auth | In-house: JWT access cookie (`jose`) + rotating refresh sessions, argon2id via `Bun.password` |
@@ -36,14 +36,14 @@ AI-rendered result you can download and revisit later.
 | Frontend | React 19 + Vite |
 | Routing / data | TanStack Router (file-based) + TanStack Query |
 | UI | Tailwind CSS v4, lucide icons |
-| Testing | `bun test` (unit + HTTP integration against Postgres), Vitest + Testing Library |
+| Testing | Vitest (unit + HTTP integration against Postgres), Vitest + Testing Library |
 | Tooling | ESLint, an architecture-boundary check, Husky + lint-staged, GitHub Actions, Docker |
 
 ## Repository layout
 
 ```text
 .
-├── apps/api/          # Express API: domain modules, Drizzle schema + migrations, AI/storage providers
+├── apps/api/          # NestJS API: domain modules, Drizzle schema + migrations, AI/storage providers
 ├── apps/web/          # React SPA: TanStack Router routes, feature folders, UI primitives
 ├── docs/api.md        # HTTP contract (every endpoint, shape and error code)
 ├── docs/adr/          # Architecture decision records
@@ -58,14 +58,14 @@ AI-rendered result you can download and revisit later.
 Browser ─▶ React SPA (TanStack Router + Query)
              │  fetch, credentials: include
              ▼
-Express 5 on Bun ─ helmet · CORS allow-list · trusted-origin · rate limits · pino-http
+NestJS on Node.js ─ helmet · CORS allow-list · trusted-origin · rate limits · pino-http
              │
         requireAuth (JWT access cookie, transparent refresh)
              │
    routes ─▶ controller ─▶ service ─▶ repository ─▶ Drizzle ─▶ Supabase Postgres
                               │
-                              ├─▶ infrastructure/ai       gemini-image ▸ hybrid ▸ (local-preview)
-                              └─▶ infrastructure/storage  cloudinary ▸ (local disk)
+                              ├─▶ modules/ai        gemini-image ▸ hybrid ▸ (local-preview)
+                              └─▶ modules/storage   cloudinary ▸ (local disk)
 ```
 
 Every backend module has the same layers (`routes → controller → service → repository`, Zod DTOs,
@@ -81,7 +81,7 @@ See [`docs/adr/`](docs/adr) for why things are the way they are.
 
 ## Quick start
 
-Prerequisites: Bun 1.3+ and Docker.
+Prerequisites: Node.js 24+ (API), Bun (web/root tooling) and Docker.
 
 ```bash
 git clone https://github.com/Glory42/ai-saas-generator.git
@@ -91,7 +91,7 @@ bun run install:all
 docker compose up -d postgres                 # local Postgres on :5433
 cp apps/api/.env.example apps/api/.env        # then set JWT_ACCESS_SECRET (openssl rand -base64 48)
 cp apps/web/.env.example apps/web/.env
-(cd apps/api && bun run db:migrate)
+(cd apps/api && npm --prefix apps/api run db:migrate)
 
 bun run dev                                   # API on :5000, web on :5173
 ```

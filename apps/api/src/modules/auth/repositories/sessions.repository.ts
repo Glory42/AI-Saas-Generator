@@ -1,20 +1,24 @@
+import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
-import { db } from "../../../infrastructure/database/db";
+import { DATABASE, type Database } from "../../../database/database.service";
 import { users } from "../../users/users.entity";
 import { sessions, type SessionInsert, type SessionRow } from "../auth.entity";
 
 const isActive = () => and(isNull(sessions.revokedAt), gt(sessions.expiresAt, new Date()));
 
+@Injectable()
 export class SessionsRepository {
-  static async insert(row: SessionInsert): Promise<SessionRow> {
-    const [created] = await db.insert(sessions).values(row).returning();
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async insert(row: SessionInsert): Promise<SessionRow> {
+    const [created] = await this.db.insert(sessions).values(row).returning();
     if (!created) throw new Error("Failed to create session");
     return created;
   }
 
   // Runs on every authenticated request, so session + user come back in one round trip.
-  static async findActiveWithUser(sessionId: string) {
-    const [row] = await db
+  async findActiveWithUser(sessionId: string) {
+    const [row] = await this.db
       .select({ sessionId: sessions.id, user: users })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -25,11 +29,11 @@ export class SessionsRepository {
   }
 
   // Atomic swap: a refresh token can only be exchanged once, even under concurrent requests.
-  static async rotate(
+  async rotate(
     currentHash: string,
     next: { refreshTokenHash: string; expiresAt: Date; ipAddress: string | null; userAgent: string | null },
   ): Promise<SessionRow | null> {
-    const [row] = await db
+    const [row] = await this.db
       .update(sessions)
       .set({ ...next, previousRefreshTokenHash: currentHash, rotatedAt: new Date(), lastUsedAt: new Date() })
       .where(and(eq(sessions.refreshTokenHash, currentHash), isActive()))
@@ -39,8 +43,8 @@ export class SessionsRepository {
   }
 
   // Parallel requests can all carry the refresh token that one of them just rotated away.
-  static async findRecentlyRotatedWithUser(previousHash: string, rotatedAfter: Date) {
-    const [row] = await db
+  async findRecentlyRotatedWithUser(previousHash: string, rotatedAfter: Date) {
+    const [row] = await this.db
       .select({ sessionId: sessions.id, user: users })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -56,8 +60,8 @@ export class SessionsRepository {
     return row ?? null;
   }
 
-  static async revokeByRefreshHash(hash: string): Promise<string | null> {
-    const [row] = await db
+  async revokeByRefreshHash(hash: string): Promise<string | null> {
+    const [row] = await this.db
       .update(sessions)
       .set({ revokedAt: new Date() })
       .where(and(eq(sessions.refreshTokenHash, hash), isNull(sessions.revokedAt)))
@@ -66,15 +70,15 @@ export class SessionsRepository {
     return row?.userId ?? null;
   }
 
-  static async revokeById(sessionId: string): Promise<void> {
-    await db
+  async revokeById(sessionId: string): Promise<void> {
+    await this.db
       .update(sessions)
       .set({ revokedAt: new Date() })
       .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
   }
 
-  static async revokeAllForUser(userId: string, exceptSessionId?: string): Promise<void> {
-    await db
+  async revokeAllForUser(userId: string, exceptSessionId?: string): Promise<void> {
+    await this.db
       .update(sessions)
       .set({ revokedAt: new Date() })
       .where(

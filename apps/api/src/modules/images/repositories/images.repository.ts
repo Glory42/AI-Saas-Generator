@@ -1,18 +1,22 @@
+import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
 import type { Cursor } from "../../../commons/helpers/cursor.helper";
-import { db } from "../../../infrastructure/database/db";
+import { DATABASE, type Database } from "../../../database/database.service";
 import { generations, type GenerationRow } from "../../generations/generations.entity";
 import { images, type ImageInsert, type ImageRow } from "../images.entity";
 
+@Injectable()
 export class ImagesRepository {
-  static async insert(row: ImageInsert): Promise<ImageRow> {
-    const [created] = await db.insert(images).values(row).returning();
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async insert(row: ImageInsert): Promise<ImageRow> {
+    const [created] = await this.db.insert(images).values(row).returning();
     if (!created) throw new Error("Failed to create image");
     return created;
   }
 
-  static async findOwned(userId: string, imageId: string): Promise<ImageRow | null> {
-    const [row] = await db
+  async findOwned(userId: string, imageId: string): Promise<ImageRow | null> {
+    const [row] = await this.db
       .select()
       .from(images)
       .where(and(eq(images.id, imageId), eq(images.userId, userId)))
@@ -22,8 +26,8 @@ export class ImagesRepository {
   }
 
   // Fetches limit + 1 rows so the caller can tell whether another page exists.
-  static listPage(userId: string, limit: number, cursor: Cursor | null): Promise<ImageRow[]> {
-    return db
+  listPage(userId: string, limit: number, cursor: Cursor | null): Promise<ImageRow[]> {
+    return this.db
       .select()
       .from(images)
       .where(
@@ -42,22 +46,25 @@ export class ImagesRepository {
   }
 
   // One query for every image on the page, newest generation first.
-  static async generationsFor(imageIds: string[]): Promise<GenerationRow[]> {
+  async generationsFor(imageIds: string[]): Promise<GenerationRow[]> {
     if (imageIds.length === 0) return [];
 
-    return db
+    return this.db
       .select()
       .from(generations)
       .where(inArray(generations.imageId, imageIds))
       .orderBy(desc(generations.createdAt), desc(generations.id));
   }
 
-  static async delete(imageId: string): Promise<void> {
-    await db.delete(images).where(eq(images.id, imageId));
+  async delete(imageId: string): Promise<void> {
+    await this.db.delete(images).where(eq(images.id, imageId));
   }
 
-  static async storageKeysForUser(userId: string): Promise<string[]> {
-    const rows = await db.select({ key: images.storageKey }).from(images).where(eq(images.userId, userId));
+  async storageKeysForUser(userId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ key: images.storageKey })
+      .from(images)
+      .where(eq(images.userId, userId));
     return rows.map((row) => row.key);
   }
 }

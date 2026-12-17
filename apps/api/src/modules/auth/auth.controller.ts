@@ -1,59 +1,82 @@
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { getAuth, getClientInfo } from "../../commons/http/request-context";
-import { parseInput } from "../../commons/validation/parse-input";
+import { ZodValidationPipe } from "../../commons/pipes/zod-validation.pipe";
 import { toAuthUser, toUserResponse } from "../users/helpers/user-mapper.helper";
+import { AuthGuard } from "../../commons/guards/auth.guard";
+import { OptionalAuthGuard } from "../../commons/guards/optional-auth.guard";
+import { LoginSchema, RegisterSchema, type LoginInput, type RegisterInput } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
-import { LoginSchema, RegisterSchema } from "./dto/auth.dto";
-import { clearAuthCookies, readAuthCookies, setAuthCookies } from "./helpers/auth-cookies.helper";
+import { AuthCookiesService } from "./services/auth-cookies.service";
 
+@Controller("api/auth")
 export class AuthController {
-  // POST /api/auth/register
-  static async register(req: Request, res: Response): Promise<void> {
-    const input = parseInput(RegisterSchema, req.body);
-    const { user, session } = await AuthService.register(input, getClientInfo(req));
+  constructor(
+    private readonly authService: AuthService,
+    private readonly authCookies: AuthCookiesService,
+  ) {}
 
-    setAuthCookies(res, session);
-    res.status(201).json({ user: toUserResponse(toAuthUser(user)) });
+  @Post("register")
+  @HttpCode(201)
+  async register(
+    @Body(new ZodValidationPipe(RegisterSchema)) input: RegisterInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { user, session } = await this.authService.register(input, getClientInfo(req));
+    this.authCookies.set(res, session);
+    return { user: toUserResponse(toAuthUser(user)) };
   }
 
-  // POST /api/auth/login
-  static async login(req: Request, res: Response): Promise<void> {
-    const input = parseInput(LoginSchema, req.body);
-    const { user, session } = await AuthService.login(input, getClientInfo(req));
-
-    setAuthCookies(res, session);
-    res.status(200).json({ user: toUserResponse(toAuthUser(user)) });
+  @Post("login")
+  @HttpCode(200)
+  async login(
+    @Body(new ZodValidationPipe(LoginSchema)) input: LoginInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { user, session } = await this.authService.login(input, getClientInfo(req));
+    this.authCookies.set(res, session);
+    return { user: toUserResponse(toAuthUser(user)) };
   }
 
-  // POST /api/auth/refresh
-  static async refresh(req: Request, res: Response): Promise<void> {
+  @Post("refresh")
+  @HttpCode(200)
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
-      const { user, rotated } = await AuthService.refresh(readAuthCookies(req).refreshToken, getClientInfo(req));
-      setAuthCookies(res, rotated);
-      res.status(200).json({ user: toUserResponse(user) });
+      const { user, rotated } = await this.authService.refresh(
+        this.authCookies.read(req.headers).refreshToken,
+        getClientInfo(req),
+      );
+      this.authCookies.set(res, rotated);
+      return { user: toUserResponse(user) };
     } catch (error) {
-      clearAuthCookies(res);
+      this.authCookies.clear(res);
       throw error;
     }
   }
 
-  // POST /api/auth/logout
-  static async logout(req: Request, res: Response): Promise<void> {
-    await AuthService.logout(readAuthCookies(req), getClientInfo(req));
-    clearAuthCookies(res);
-    res.status(200).json({ success: true });
+  @Post("logout")
+  @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(this.authCookies.read(req.headers), getClientInfo(req));
+    this.authCookies.clear(res);
+    return { success: true };
   }
 
-  // POST /api/auth/logout-all
-  static async logoutAll(req: Request, res: Response): Promise<void> {
+  @Post("logout-all")
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  async logoutAll(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { user } = getAuth(req);
-    await AuthService.logoutAll(user.id, getClientInfo(req));
-    clearAuthCookies(res);
-    res.status(200).json({ success: true });
+    await this.authService.logoutAll(user.id, getClientInfo(req));
+    this.authCookies.clear(res);
+    return { success: true };
   }
 
-  // GET /api/auth/session
-  static async session(req: Request, res: Response): Promise<void> {
-    res.status(200).json({ user: req.user ? toUserResponse(req.user) : null });
+  @Get("session")
+  @UseGuards(OptionalAuthGuard)
+  session(@Req() req: Request) {
+    return { user: req.user ? toUserResponse(req.user) : null };
   }
 }

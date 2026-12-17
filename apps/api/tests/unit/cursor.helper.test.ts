@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { decodeCursor, encodeCursor, toPage } from "../../src/commons/helpers/cursor.helper";
 
 const row = (minute: number, id: string) => ({ createdAt: new Date(Date.UTC(2026, 10, 5, 12, minute)), id });

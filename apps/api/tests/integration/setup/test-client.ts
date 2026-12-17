@@ -1,21 +1,20 @@
-import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createApp } from "../../../src/index";
+import { createApp } from "../../../src/app";
 
 export const TRUSTED_ORIGIN = "http://localhost:5173";
 
 export type TestServer = { baseUrl: string; close: () => Promise<void> };
 
 export const startTestServer = async (): Promise<TestServer> => {
-  const app = createApp({ rateLimits: { api: 10_000, credentials: 10_000 } });
-  const server = await new Promise<Server>((resolve) => {
-    const listening = app.listen(0, () => resolve(listening));
-  });
-  const { port } = server.address() as AddressInfo;
+  const app = await createApp();
+  await app.listen(0);
+  const address = app.getHttpServer().address() as AddressInfo;
 
   return {
-    baseUrl: `http://127.0.0.1:${port}`,
-    close: () => new Promise((resolve) => server.close(() => resolve())),
+    baseUrl: `http://127.0.0.1:${address.port}`,
+    close: async () => {
+      await app.close();
+    },
   };
 };
 
@@ -41,7 +40,11 @@ export class TestClient {
     this.cookies.set(name, value);
   }
 
-  async request<T = Record<string, unknown>>(method: string, path: string, options: RequestOptions = {}): Promise<TestResponse<T>> {
+  async request<T = Record<string, unknown>>(
+    method: string,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<TestResponse<T>> {
     const headers = new Headers();
     if (options.origin !== null) headers.set("origin", options.origin ?? TRUSTED_ORIGIN);
     if (this.cookies.size > 0) {
@@ -99,10 +102,14 @@ export const loginBody = (credentials: { email: string; password: string }) => (
 export const registerUser = async (baseUrl: string) => {
   const client = new TestClient(baseUrl);
   const credentials = uniqueCredentials();
-  const response = await client.request<{ user: { id: string; email: string; role: string } }>("POST", "/api/auth/register", {
-    json: credentials,
-  });
-  if (response.status !== 201) throw new Error(`Registration failed: ${response.status} ${JSON.stringify(response.body)}`);
+  const response = await client.request<{ user: { id: string; email: string; role: string } }>(
+    "POST",
+    "/api/auth/register",
+    { json: credentials },
+  );
+  if (response.status !== 201) {
+    throw new Error(`Registration failed: ${response.status} ${JSON.stringify(response.body)}`);
+  }
 
   return { client, credentials, user: response.body.user };
 };

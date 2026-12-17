@@ -1,7 +1,11 @@
-import { isDatabaseReachable } from "../../infrastructure/database/db";
+import { Injectable } from "@nestjs/common";
+import { DatabaseService } from "../../database/database.service";
 
+@Injectable()
 export class HealthService {
-  static isDatabaseUp(): Promise<boolean> {
-    return isDatabaseReachable();
+  constructor(private readonly databaseService: DatabaseService) {}
+
+  isDatabaseUp(): Promise<boolean> {
+    return this.databaseService.isReachable();
   }
 }
