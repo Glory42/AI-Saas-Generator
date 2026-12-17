@@ -3,6 +3,8 @@
 ## Done
 
 ### Platform
+- [x] NestJS API on Node.js with generated OpenAPI (`/api/openapi.json`)
+- [x] Astro/Starlight documentation platform with Scalar API reference
 - [x] Monorepo (`apps/api`, `apps/web`) with shared tooling, Husky + lint-staged, GitHub Actions CI
 - [x] Drizzle schema + migrations on Supabase Postgres, row-level security on every table
 - [x] Zod-validated environment; production refuses to boot without its real providers

@@ -8,7 +8,8 @@ AI SaaS Generator turns ordinary product photos into marketing-ready shots. A us
 **Image**, picks a **Template** (studio-clean, Instagram promo, lifestyle outdoor…) and the API
 produces a **Generation** with a tiered AI pipeline, a per-user result cache and a daily quota.
 Admins get system stats, user management and an audit log. Domain terms are defined in
-`CONTEXT.md`; the HTTP contract is in `docs/api.md`.
+`CONTEXT.md`; the HTTP contract is generated from the NestJS OpenAPI metadata into
+`apps/docs/public/openapi.json` and documented under `apps/docs/src/content/docs/api/`.
 
 ## Commands
 
@@ -17,6 +18,8 @@ Admins get system stats, user management and an audit log. Domain terms are defi
 docker compose up -d postgres   # local stand-in for Supabase Postgres on :5433 (dev + test dbs)
 bun run install:all             # install root/web deps and api npm deps
 bun run dev                     # api (:5000) + web (:5173) together
+bun run dev:docs                # docs site (:4321)
+bun run docs:generate           # regenerate apps/docs/public/openapi.json
 bun run typecheck | lint | test # run across both apps
 ```
 
@@ -33,6 +36,16 @@ npm run test:integration # HTTP tests against TEST_DATABASE_URL (local Postgres)
 npm run db:generate      # drizzle-kit generate after editing an *.entity.ts
 npm run db:migrate       # apply migrations to DATABASE_URL
 ```
+
+### Docs (`apps/docs/`, Astro + npm)
+```bash
+npm run dev              # Astro docs site on :4321
+npm run build            # static build to dist/ (copies public/openapi.json)
+npm run typecheck        # astro check
+npm run test             # validates public/openapi.json
+```
+Regenerate the OpenAPI spec after backend contract changes with `bun run docs:generate`
+(runs `npm --prefix apps/api run docs:generate`).
 
 ### Frontend (run from `apps/web/`)
 ```bash
@@ -55,7 +68,14 @@ Without `GEMINI_API_KEY` the API uses the **local preview** strategy
 (a deterministic `sharp` filter per template); without Cloudinary credentials it stores files on
 disk under `apps/api/storage/` and serves them from `/api/files/*`. Production requires both.
 
-`apps/web/.env`: `VITE_API_BASE_URL` (empty in dev, the Vite proxy handles `/api`).
+`apps/web/.env`: `VITE_API_BASE_URL` (empty in dev, the Vite proxy handles `/api`) and
+`VITE_DOCS_URL` (docs site linked from the navbar/footer, default `http://localhost:4321`).
+
+`apps/docs`: Astro + Starlight documentation site with `@scalar/astro` interactive API reference.
+Content lives in `apps/docs/src/content/docs/` (getting started, architecture + ADRs, development,
+API overview). The generated OpenAPI spec lives at `apps/docs/public/openapi.json` and is served
+by the API at `GET /api/openapi.json`. Docs content is the single source of truth; the web app
+only links to it.
 
 ## Architecture
 
@@ -92,6 +112,7 @@ modules/
     services/                 # sub-services when the facade grows
 modules/ai/                   # AI strategy chain (gemini-image → hybrid → local-preview)
 modules/storage/             # StorageProvider (cloudinary / local disk) + files controller
+openapi/                     # Swagger DocumentBuilder config, Zod response schemas, spec generator
 ```
 
 **Nest conventions:**
@@ -150,7 +171,7 @@ lib/
   query-client.ts           # QueryClient defaults
   router/auth-guards.ts     # requireAuthenticatedUser / requireGuestUser / requireAdminUser
   format.ts  utils.ts       # formatters, cn()
-types/api.ts                # Zod schemas mirroring docs/api.md + inferred types
+types/api.ts                # Zod schemas mirroring the generated OpenAPI contract + inferred types
 ```
 
 **Routing:** use `beforeLoad` for guards, `loader` + `ensureQueryData` for prefetch,
@@ -183,8 +204,15 @@ No hardcoded hex colors in components.
 2. If it has tables, add `<module>.entity.ts` and export it from
    `src/database/entities.ts` in FK order, then `npm --prefix apps/api run db:generate`.
 3. Import the Nest module in `apps/api/src/app.module.ts`.
-4. Document the endpoints in `docs/api.md`.
+4. Annotate controller endpoints with Swagger decorators and run `docs:generate`; update `apps/docs/src/content/docs/api/overview.md` for semantics OpenAPI cannot express.
 5. `npm --prefix apps/api run lint:arch && npm --prefix apps/api run typecheck && npm --prefix apps/api run test`.
+
+## Adding a docs page
+
+1. Add or edit Markdown/MDX under `apps/docs/src/content/docs/`.
+2. Add sidebar entries in `apps/docs/astro.config.mjs`.
+3. Run `npm --prefix apps/docs run typecheck && npm --prefix apps/docs run test && npm --prefix apps/docs run build`.
+4. Update `apps/docs/public/openapi.json` only via `bun run docs:generate`, never by hand.
 
 ## Adding a frontend feature
 
@@ -206,4 +234,4 @@ Default canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 
 ### Domain docs
 
-Single-context layout — root `CONTEXT.md` + `docs/adr/`. See `docs/agents/domain.md`.
+Single-context layout — root `CONTEXT.md` + `apps/docs/src/content/docs/architecture/adr/`. See `docs/agents/domain.md`.

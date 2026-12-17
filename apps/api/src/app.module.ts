@@ -10,6 +10,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { GenerationsModule } from "./modules/generations/generations.module";
 import { HealthModule } from "./modules/health/health.module";
 import { ImagesModule } from "./modules/images/images.module";
+import { OpenApiModule } from "./openapi/openapi.module";
 import { StorageModule } from "./modules/storage/storage.module";
 import { TemplatesModule } from "./modules/templates/templates.module";
 import { UsersModule } from "./modules/users/users.module";
@@ -34,6 +35,7 @@ import { UsersModule } from "./modules/users/users.module";
     GenerationsModule,
     AdminModule,
     HealthModule,
+    OpenApiModule,
   ],
 })
 export class AppModule {}

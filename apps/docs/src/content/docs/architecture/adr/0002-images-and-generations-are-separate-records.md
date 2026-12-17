@@ -1,4 +1,7 @@
-# An Image has many Generations
+---
+title: "An Image has many Generations"
+---
+
 
 The first version stored one row per upload in `images`, with `generated_url`, `template`,
 `cost_usd` and `model_tier` columns that the generate endpoint overwrote. Generating the same photo

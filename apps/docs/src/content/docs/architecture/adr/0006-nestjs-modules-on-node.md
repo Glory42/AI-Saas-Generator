@@ -1,4 +1,7 @@
-# API architecture: NestJS modules on Node.js
+---
+title: "API architecture: NestJS modules on Node.js"
+---
+
 
 The API began life as Express 5 on Bun with hand-rolled static classes, and was then migrated to
 NestJS on Node.js. The layer rules (routes → controller → service → repository) and Drizzle schema
