@@ -11,9 +11,9 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.3",
-    "@scalar/astro": "^0.4.50",
-    "astro": "^7.5.2"
+    "@astrojs/starlight": "^0.43.4",
+    "@scalar/astro": "^0.4.51",
+    "astro": "^7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
